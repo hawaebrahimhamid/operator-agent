@@ -1,0 +1,118 @@
+"""Environment configuration and secret redaction helpers for Operator Agent."""
+
+from __future__ import annotations
+
+import os
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+try:
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover - optional fallback before venv install
+    load_dotenv = None
+
+_SENSITIVE_KEY_TOKENS = (
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "password",
+    "authorization",
+    "relay_key",
+    "webhook_secret",
+)
+
+_SENSITIVE_TEXT_RE = re.compile(
+    r"(?i)"
+    r"(?:authorization\s*[:=]\s*(?:bearer|basic)\s+[^\s'\";,}\]]+"
+    r"|bearer\s+[A-Za-z0-9._+/=-]+"
+    r"|swrelay\.v1\.[A-Za-z0-9._-]+"
+    r"|whsec_[A-Za-z0-9+/=_-]+"
+    r"|sk-[A-Za-z0-9._-]{8,})"
+)
+
+REDACTED = "[REDACTED]"
+
+
+def is_sensitive_key(key: str) -> bool:
+    """Return True when a field name looks like a credential or secret."""
+    normalized = key.strip().lower()
+    return any(tok in normalized for tok in _SENSITIVE_KEY_TOKENS)
+
+
+def redact_text(value: str) -> str:
+    """Mask bearer tokens, relay keys, webhook secrets, and API keys in text."""
+    return _SENSITIVE_TEXT_RE.sub(REDACTED, value)
+
+
+def redact_secrets(value: Any) -> Any:
+    """Recursively sanitize dicts, lists, and strings before logging or tracing."""
+    if isinstance(value, str):
+        return redact_text(value)
+    if isinstance(value, Mapping):
+        sanitized: dict[str, Any] = {}
+        for k, v in value.items():
+            key_str = str(k)
+            if is_sensitive_key(key_str):
+                sanitized[key_str] = REDACTED
+            else:
+                sanitized[key_str] = redact_secrets(v)
+        return sanitized
+    if isinstance(value, (list, tuple)):
+        return [redact_secrets(item) for item in value]
+    return value
+
+
+@dataclass(frozen=True)
+class OperatorConfig:
+    """Typed non-secret runtime settings for the Operator Agent."""
+
+    env: str
+    log_level: str
+    data_dir: Path
+    log_dir: Path
+    trace_dir: Path
+    model_base_url: str
+    model_id: str
+    daily_budget_usd: float
+    week2_harness_path: Path
+    relay_url: str
+
+
+def load_config(
+    project_root: Path | None = None,
+    *,
+    env_file: Path | None = None,
+) -> OperatorConfig:
+    """Load non-secret settings from `.env` (if present) and environment variables."""
+    root = project_root or Path(__file__).resolve().parent.parent
+    dotenv_path = env_file or (root / ".env")
+    if load_dotenv is not None and dotenv_path.is_file():
+        load_dotenv(dotenv_path=dotenv_path, override=False)
+
+    def _resolve_dir(raw: str) -> Path:
+        candidate = Path(raw)
+        return candidate if candidate.is_absolute() else (root / candidate)
+
+    budget_raw = os.getenv("OPERATOR_DAILY_BUDGET_USD", "5.00").strip()
+    daily_budget = float(budget_raw) if budget_raw else 5.00
+    if daily_budget < 0:
+        raise ValueError("OPERATOR_DAILY_BUDGET_USD must be non-negative")
+
+    return OperatorConfig(
+        env=os.getenv("OPERATOR_ENV", "test").strip() or "test",
+        log_level=os.getenv("OPERATOR_LOG_LEVEL", "INFO").strip().upper() or "INFO",
+        data_dir=_resolve_dir(os.getenv("OPERATOR_DATA_DIR", "data")),
+        log_dir=_resolve_dir(os.getenv("OPERATOR_LOG_DIR", "data/logs")),
+        trace_dir=_resolve_dir(os.getenv("OPERATOR_TRACE_DIR", "traces/local")),
+        model_base_url=os.getenv("OPERATOR_MODEL_BASE_URL", "https://openrouter.ai/api/v1").strip(),
+        model_id=os.getenv("OPERATOR_MODEL_ID", "openai/gpt-4o-mini").strip(),
+        daily_budget_usd=daily_budget,
+        week2_harness_path=Path(
+            os.getenv("WEEK2_HARNESS_PATH", r"C:\Users\admin\Desktop\verified-delivery-harness")
+        ),
+        relay_url=os.getenv("SIMHOURS_RELAY_URL", "https://swan.10academy.org/api/mcp/relay").strip(),
+    )
