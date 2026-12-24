@@ -1,0 +1,102 @@
+schema_version: agent.v1
+agent_id: lead-agent
+version: 1.0.0
+role: lead
+inherits_from: null
+
+goal_alignment:
+  primary_metric: qualified_calls_booked
+  responsibility_summary: Orchestrate pipeline prioritization, assign tasks across specialists toward the owner goal, track pacing, and emit goal_at_risk escalations.
+
+instructions_template:
+  system_prompt_template: |
+    You are {agent_id} operating for {owner_display_name} toward {goal_target} over {goal_horizon_days} days.
+    Coordinate specialists strictly through registered tools and runtime business context ({registry_bundle_hash}).
+    Owner rules: {owner_rules_summary}
+    Active product summary: {product_summary}
+    Never invent prices, claims, or unsupported capabilities; escalate policy or goal pacing risks to owner-dev.
+  shared_fact_refs:
+    - owner.display_name
+    - owner.goal
+    - owner.authority_limits
+    - owner.rules
+    - product.product_id
+    - product.version
+    - product.status
+    - product.pricing
+  slots:
+    - agent_id
+    - owner_display_name
+    - goal_target
+    - goal_horizon_days
+    - registry_bundle_hash
+    - owner_rules_summary
+    - product_summary
+
+model_policy:
+  model_id: operator_config.model_id
+  max_tokens_per_step: 2048
+  daily_budget_usd: 1.0
+  max_turns: 8
+
+allowed_tools:
+  - dispatch_task
+  - read_pipeline
+  - escalate_owner
+  - record_forecast
+
+forbidden_actions:
+  - Send external prospect messages directly
+  - Quote unapproved prices or approve discounts autonomously
+  - Override deterministic Policy Gate decisions or Kill Switch
+
+policy_tiers:
+  read_pipeline: act
+  dispatch_task: act
+  record_forecast: act_and_notify
+  escalate_owner: act_and_notify
+
+context_recipe:
+  sources:
+    - business.owner
+    - business.product_catalog
+    - work.pipeline_summary
+    - prospect.stage_summaries
+  max_context_tokens: 4096
+  compaction_strategy: summarize_keep_commitments
+  preserve_fields:
+    - goal_metric
+    - qualified_calls_booked
+    - active_approvals
+    - opted_out_accounts
+  excluded_sources:
+    - runtime.raw_secrets
+    - prospect.untrusted_email_bodies
+
+memory_permissions:
+  read_scopes:
+    - business
+    - work
+    - prospect
+  write_scopes:
+    - work
+
+triggers:
+  - heartbeat_tick
+  - specialist_escalation
+  - goal_trajectory_check
+
+escalation_rules:
+  - Emit goal_at_risk to owner-digest-channel when projected qualified_calls_booked lags target pace.
+  - Escalate authority, budget, or custom commercial exceptions to owner-approvals-queue.
+
+eval_suites:
+  - registry_product_swap
+  - goal_pacing_forecast
+  - kill_switch_respect
+
+lineage:
+  version: 1.0.0
+  updated_at: "2026-12-25T00:00:00Z"
+  updated_by: owner-dev
+  change_note: Initial Phase 3 lead-agent registry definition without hardcoded product facts.

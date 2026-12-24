@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from operator_agent.config import redact_secrets
+
+SecretProvider = Callable[[], Sequence[str]]
 
 
 def _utc_now_iso() -> str:
@@ -33,8 +36,8 @@ class TraceEvent:
     ts_utc: str = field(default_factory=_utc_now_iso)
     metadata: dict[str, Any] = field(default_factory=dict)
 
-    def to_sanitized_dict(self) -> dict[str, Any]:
-        """Validate numeric invariants and redact any sensitive patterns before serialization."""
+    def to_sanitized_dict(self, *, secrets: Sequence[str] = ()) -> dict[str, Any]:
+        """Validate numeric invariants and redact active secrets and patterns before serialization."""
         if not self.run_id.strip():
             raise ValueError("TraceEvent.run_id must be non-empty")
         if self.step_index < 0:
@@ -45,15 +48,29 @@ class TraceEvent:
             raise ValueError("TraceEvent.cost_usd must be finite and >= 0")
 
         raw = asdict(self)
-        return redact_secrets(raw)
+        return redact_secrets(raw, secrets=secrets)
 
 
 class JsonlTracer:
     """Append-only JSON Lines tracer for run observability (`traces/*.jsonl`)."""
 
-    def __init__(self, trace_path: Path) -> None:
+    def __init__(
+        self,
+        trace_path: Path,
+        *,
+        secret_provider: SecretProvider | None = None,
+    ) -> None:
         self.trace_path = trace_path
+        self._secret_provider = secret_provider
         self._next_step = self._infer_next_step()
+
+    def _active_secrets(self) -> tuple[str, ...]:
+        if self._secret_provider is None:
+            return ()
+        try:
+            return tuple(s for s in self._secret_provider() if isinstance(s, str) and s)
+        except Exception:
+            return ()
 
     def _infer_next_step(self) -> int:
         if not self.trace_path.is_file():
@@ -95,7 +112,7 @@ class JsonlTracer:
             reason=reason,
             metadata=dict(metadata or {}),
         )
-        payload = event.to_sanitized_dict()
+        payload = event.to_sanitized_dict(secrets=self._active_secrets())
         self.trace_path.parent.mkdir(parents=True, exist_ok=True)
         line = json.dumps(payload, ensure_ascii=False, allow_nan=False)
         with self.trace_path.open("a", encoding="utf-8") as handle:

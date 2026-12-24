@@ -1,0 +1,110 @@
+schema_version: product.v1
+product_id: verified-delivery-harness
+version: 1.0.0
+status: live
+owner_id: owner-dev
+title: Verified Delivery Harness
+summary: Verification-gated software delivery harness (factory@1.0.0) that accepts product orders over MCP Relay, discovers role-separated World tools, builds changes inside isolated Git workspaces with pytest gates, and handles order delivery.
+
+target_customer:
+  team_profile: Engineering teams maintaining Python/FastAPI or TypeScript repositories with testable acceptance criteria and automated test suites.
+  fit_signals:
+    - Backlog changes expressible with reproducible pytest or automated CI verification checks
+    - Need for isolated Git build workspaces rather than unreviewed direct deploys
+    - Interest in verification-gated software delivery via factory@1.0.0
+  supported_stacks:
+    - Python
+    - FastAPI
+    - TypeScript
+
+pricing:
+  unit: per_accepted_change
+  currency: USD
+  approval_status: pending_owner_confirmation
+  approved_price_usd: null
+  pilot_price_usd: null
+  discount_policy: Approved commercial unit and pilot prices are pending owner confirmation; custom pricing and discounts require Tier-3 owner approval before quoting.
+
+capabilities:
+  - claim_id: factory_contract_v1
+    statement: Implements Factory Contract v1 tools (describe, submit_order, order_status, deliver) with SQLite WAL atomic order/delivery idempotency and sub-second offline Relay replies.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/app/contract.py
+      - verified-delivery-harness/app/handlers.py
+      - verified-delivery-harness/app/order_store.py
+      - verified-delivery-harness/tests/test_handlers.py
+    measured_at: "Week 2 offline verification"
+    verification_status: verified_offline
+  - claim_id: ram_only_credentials
+    statement: Stores per-run factory_token, app_token, and webhook_secret strictly in RAM (OrderRuntimeRegistry) and redacts credentials across logs, errors, and SQLite persistence.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/app/services/runtime_state.py
+      - verified-delivery-harness/app/config.py
+      - verified-delivery-harness/tests/test_runtime_state.py
+    measured_at: "Week 2 offline verification"
+    verification_status: verified_offline
+  - claim_id: role_separated_world_discovery
+    statement: Performs role-separated World MCP discovery (factory vs app) with cursor pagination, 60-question SQLite budget, and catalog persistence (28 factory and 23 app tools persisted live in Larkspur Run 3).
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/RESULTS.md
+      - verified-delivery-harness/conversations/larkspur-order-1-discovery-tools.json
+      - verified-delivery-harness/tests/test_world_discovery.py
+    measured_at: "Week 2 Larkspur Run 3 and offline verification"
+    verification_status: verified_live
+  - claim_id: isolated_git_and_pytest_gate
+    statement: Builds changes in isolated Git product repositories with 40-char SHA commits, subprocess pytest verification gates, and release/change-order tracking.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/app/services/repo_manager.py
+      - verified-delivery-harness/app/services/test_runner.py
+      - verified-delivery-harness/app/services/release_manager.py
+      - verified-delivery-harness/tests/test_phase3_integration.py
+    measured_at: "Week 2 offline verification"
+    verification_status: verified_offline
+
+unsupported_and_limits:
+  unsupported_stacks:
+    - Java
+    - Spring
+    - Unreviewed direct production deployments outside verification gates
+  known_gaps:
+    - No GitHub or Git issue creation under a harness identity is implemented.
+    - Week 2 local databases record 0 completed live product repositories or live releases (Larkspur Run 3 halted in Discovery due to invalid persona_id).
+    - app/main.py does not wire live webhook extraction or deferred-ticket resumption linkage.
+    - Commercial unit and paid pilot prices remain pending_owner_confirmation and may not be quoted numerically.
+  prohibitions:
+    - Never quote unapproved numeric prices or custom discounts without Tier-3 owner approval.
+    - Never claim completed live customer deployments or GitHub issue creation features.
+    - Never promise support for Java/Spring or bypassing automated test verification gates.
+
+delivery_channel:
+  channel_type: week2_factory_adapter
+  contract_name: factory@1.0.0
+  adapter_target: WEEK2_HARNESS_PATH
+  supported_tools:
+    - describe
+    - submit_order
+    - order_status
+    - deliver
+  max_concurrent_pilots: 1
+
+common_objections:
+  - objection: How do you protect our repository tokens and webhook secrets?
+    response: Per-run tokens (factory_token, app_token, webhook_secret) stay strictly in RAM inside OrderRuntimeRegistry and are stripped/redacted from SQLite persistence and logs.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/tests/test_runtime_state.py
+  - objection: Can this harness work directly on our Java/Spring services or push straight to production without tests?
+    response: No. Java/Spring stacks and unverified production deployments are unsupported; deliverables are gated by isolated Git workspaces and automated pytest checks.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - BUSINESS_GOAL.md
+
+lineage:
+  created_at: "2026-12-25T00:00:00Z"
+  updated_at: "2026-12-25T00:00:00Z"
+  updated_by: owner-dev
+  change_note: Initial Product 1 registry entry backed by Week 2 CLAIMS.md and RESULTS.md; pricing pending owner confirmation.

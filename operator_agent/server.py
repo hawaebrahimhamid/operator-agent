@@ -1,0 +1,580 @@
+"""Minimal ASGI + Streamable HTTP MCP server wrapper for Operator Contract v1.
+
+Exposes:
+- ``/mcp`` (Streamable HTTP MCP endpoint) serving exclusively the five
+  ``operator@1.0.0`` tools: ``describe``, ``start_session``, ``deliver``,
+  ``status``, and ``stop``.
+- ``/webhooks/{session_id}`` HTTP POST endpoint enforcing Standard Webhooks
+  verification strictly before JSON parsing and routing events into durable
+  inbox persistence (without executing non-idempotent World side effects inline).
+- ``/health`` lightweight status endpoint.
+
+All active runtime secrets are wired via ``RuntimeStateRegistry.all_secret_values``
+into ``OperatorStore``, ``JsonlTracer``, ``configure_logging``, ``WorldMcpClient``,
+and ``RelayWorker`` on startup.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+import hmac
+import json
+import logging
+from pathlib import Path
+import time
+from typing import Any
+
+from mcp import types
+from mcp.server.lowlevel import Server
+from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from operator_agent.config import OperatorConfig, load_config, redact_secrets, redact_text
+from operator_agent.contract_core import (
+    OPERATOR_CONTRACT_IDENTITY,
+    OPERATOR_TOOL_SET,
+    OPERATOR_TOOLS,
+    ContractConflictError,
+    ContractError,
+    ContractNotFoundError,
+    ContractSchemaSpec,
+    OperatorContractAdapter,
+    OperatorContractCore,
+)
+from operator_agent.logging_setup import configure_logging
+from operator_agent.relay import RelayItemHandler, RelayWorker
+from operator_agent.runtime_state import RuntimeStateRegistry
+from operator_agent.store import OperatorStore
+from operator_agent.tracing import JsonlTracer
+from operator_agent.webhook_auth import (
+    WebhookSignatureError,
+    WebhookValidationError,
+    verify_and_parse_json_webhook,
+)
+from operator_agent.world_mcp import WorldMcpClient
+
+logger = logging.getLogger(__name__)
+
+_LOCAL_DEV_ENVS = frozenset({"test", "local", "dev", "development"})
+
+_TOOL_DESCRIPTIONS: dict[str, str] = {
+    "describe": "Describe the operator@1.0.0 contract identity and provisional status.",
+    "start_session": "Create or idempotently replay a durable operator session (provisional schema).",
+    "deliver": "Durably enqueue an inbound event for an active session (provisional schema).",
+    "status": "Inspect durable session status without exposing runtime secrets (provisional schema).",
+    "stop": "Durably stop a session and block all subsequent World writes (provisional schema).",
+}
+
+
+@dataclass
+class OperatorRuntime:
+    """Wired Phase 2B runtime bundle sharing a single secret provider."""
+
+    config: OperatorConfig
+    runtime_registry: RuntimeStateRegistry
+    store: OperatorStore
+    tracer: JsonlTracer
+    world_mcp: WorldMcpClient
+    contract_core: OperatorContractCore
+    logger: logging.Logger
+    relay_worker: RelayWorker | None = None
+
+    @property
+    def secret_provider(self) -> Callable[[], tuple[str, ...]]:
+        return self.runtime_registry.all_secret_values
+
+
+def create_operator_runtime(
+    *,
+    config: OperatorConfig | None = None,
+    project_root: Path | None = None,
+    db_path: Path | str | None = None,
+    trace_path: Path | str | None = None,
+    log_file: Path | str | None = None,
+    schema_spec: ContractSchemaSpec | None = None,
+    adapter: OperatorContractAdapter | None = None,
+    runtime_registry: RuntimeStateRegistry | None = None,
+    relay_worker: RelayWorker | None = None,
+) -> OperatorRuntime:
+    """Wire all persistence, logging, tracing, and World MCP components with shared secret scrubbing.
+
+    Note: ``deliver`` runs strictly as durable inbox persistence (``on_deliver=None``)
+    and never executes non-idempotent World writes inline.
+    """
+    cfg = config or load_config(project_root=project_root)
+    registry = runtime_registry or RuntimeStateRegistry()
+    provider = registry.all_secret_values
+
+    resolved_log = Path(log_file) if log_file is not None else (cfg.log_dir / "operator.jsonl")
+    resolved_db = Path(db_path) if db_path is not None else (cfg.data_dir / "operator.sqlite3")
+    resolved_trace = Path(trace_path) if trace_path is not None else (cfg.trace_dir / "operator.jsonl")
+
+    configured_logger = configure_logging(
+        level=cfg.log_level,
+        log_file=resolved_log,
+        secret_provider=provider,
+    )
+    store = OperatorStore(resolved_db, secret_provider=provider)
+    tracer = JsonlTracer(resolved_trace, secret_provider=provider)
+    world_mcp = WorldMcpClient(
+        store=store,
+        runtime_registry=registry,
+        tracer=tracer,
+        secret_provider=provider,
+    )
+    resolved_adapter = adapter or OperatorContractAdapter(schema_spec=schema_spec)
+    contract_core = OperatorContractCore(
+        store=store,
+        runtime_registry=registry,
+        world_mcp=world_mcp,
+        adapter=resolved_adapter,
+        tracer=tracer,
+        on_deliver=None,  # Deliver enqueues durably only; worker handles side effects asynchronously.
+    )
+    return OperatorRuntime(
+        config=cfg,
+        runtime_registry=registry,
+        store=store,
+        tracer=tracer,
+        world_mcp=world_mcp,
+        contract_core=contract_core,
+        logger=configured_logger,
+        relay_worker=relay_worker,
+    )
+
+
+def build_relay_item_handler(
+    contract_core: OperatorContractCore,
+    *,
+    secret_provider: Callable[[], Sequence[str]] | None = None,
+) -> RelayItemHandler:
+    """Create a provisional Relay inbox handler dispatching ``operator@1.0.0`` calls.
+
+    Confirmed Relay fields used: ``message_id`` and ``kind``. Nested ``tool``/``arguments``
+    extraction for ``kind='call'`` remains provisional until official Relay/Contract
+    envelopes are verified against live Market Week schemas.
+    """
+
+    def _secrets() -> tuple[str, ...]:
+        collected = list(contract_core.runtime_registry.all_secret_values())
+        if secret_provider is not None:
+            try:
+                collected.extend(secret_provider())
+            except Exception:
+                pass
+        return tuple(sorted({s for s in collected if isinstance(s, str) and s}, key=len, reverse=True))
+
+    async def _handle_item(item: dict[str, Any]) -> dict[str, Any]:
+        kind = item.get("kind")
+        if kind in {"health", "probe"}:
+            return {
+                "output": {
+                    "ok": True,
+                    "contract": OPERATOR_CONTRACT_IDENTITY,
+                    "schema_status": contract_core.adapter.schema_spec.schema_status,
+                }
+            }
+        if kind == "call":
+            raw_tool = item.get("tool")
+            raw_args = item.get("arguments")
+            if not isinstance(raw_tool, str) or raw_tool not in OPERATOR_TOOL_SET:
+                return {"error": {"code": "unsupported_tool"}}
+            if raw_args is not None and not isinstance(raw_args, Mapping):
+                return {"error": {"code": "invalid_arguments"}}
+            try:
+                result = await contract_core.dispatch(raw_tool, raw_args or {})
+                clean_result = redact_secrets(result, secrets=_secrets())
+                return {"output": clean_result}
+            except ContractError as exc:
+                return {"error": {"code": exc.code}}
+            except Exception:
+                return {"error": {"code": "internal_error"}}
+        return {"error": {"code": "unsupported_kind"}}
+
+    return _handle_item
+
+
+class _McpAsgiEndpoint:
+    """ASGI callable routing `/mcp` cleanly without Starlette Mount trailing-slash redirects."""
+
+    def __init__(
+        self,
+        session_manager: StreamableHTTPSessionManager,
+        *,
+        bearer_token: str | None = None,
+        secret_provider: Callable[[], Sequence[str]] | None = None,
+    ) -> None:
+        self._session_manager = session_manager
+        self._bearer_token = bearer_token
+        self._secret_provider = secret_provider
+
+    def _secrets(self) -> tuple[str, ...]:
+        collected: list[str] = []
+        if self._bearer_token:
+            collected.append(self._bearer_token)
+        if self._secret_provider is not None:
+            try:
+                collected.extend(s for s in self._secret_provider() if isinstance(s, str) and s)
+            except Exception:
+                pass
+        return tuple(sorted(set(collected), key=len, reverse=True))
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if self._bearer_token is not None:
+            headers = {
+                k.decode("latin-1").lower(): v.decode("latin-1")
+                for k, v in (scope.get("headers") or ())
+            }
+            expected = f"Bearer {self._bearer_token}"
+            provided = headers.get("authorization", "")
+            if not hmac.compare_digest(provided, expected):
+                resp = JSONResponse(
+                    {"error": "Unauthorized"},
+                    status_code=401,
+                )
+                await resp(scope, receive, send)
+                return
+
+        try:
+            await self._session_manager.handle_request(scope, receive, send)
+        except Exception as exc:
+            logger.error(
+                "MCP HTTP transport error type=%s",
+                type(exc).__name__,
+            )
+            _ = redact_text(str(exc), secrets=self._secrets())
+            resp = JSONResponse(
+                {"error": "MCP transport error."},
+                status_code=500,
+            )
+            await resp(scope, receive, send)
+
+
+def create_mcp_server(contract_core: OperatorContractCore) -> Server[Any]:
+    """Create the low-level MCP Server exposing ONLY the five ``operator@1.0.0`` tools."""
+
+    def _all_secrets() -> tuple[str, ...]:
+        return contract_core.runtime_registry.all_secret_values()
+
+    async def _on_list_tools(
+        _ctx: Any,
+        _params: types.PaginatedRequestParams | None,
+    ) -> types.ListToolsResult:
+        configured_schemas = contract_core.adapter.schema_spec.tool_input_schemas or {}
+        tools: list[types.Tool] = []
+        for tool_name in OPERATOR_TOOLS:
+            raw_schema = configured_schemas.get(tool_name)
+            input_schema = (
+                dict(raw_schema)
+                if raw_schema is not None
+                else {"type": "object"}
+            )
+            tools.append(
+                types.Tool(
+                    name=tool_name,
+                    description=_TOOL_DESCRIPTIONS[tool_name],
+                    inputSchema=input_schema,
+                )
+            )
+        return types.ListToolsResult(tools=tools)
+
+    async def _on_call_tool(
+        _ctx: Any,
+        params: types.CallToolRequestParams,
+    ) -> types.CallToolResult:
+        tool_name = params.name
+        arguments = params.arguments
+        secrets = _all_secrets()
+
+        if tool_name not in OPERATOR_TOOL_SET:
+            err_payload = {"error": {"code": "unsupported_tool", "message": "Unsupported tool."}}
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=json.dumps(err_payload))],
+                structuredContent=err_payload,
+                isError=True,
+            )
+
+        try:
+            raw_result = await contract_core.dispatch(tool_name, arguments)
+            secrets_after = _all_secrets()
+            merged_secrets = tuple(sorted(set((*secrets, *secrets_after)), key=len, reverse=True))
+            safe_result = redact_secrets(raw_result, secrets=merged_secrets)
+            if not isinstance(safe_result, dict):
+                safe_result = {"result": safe_result}
+            serialized = json.dumps(safe_result, ensure_ascii=False, allow_nan=False)
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=serialized)],
+                structuredContent=safe_result,
+                isError=False,
+            )
+        except ContractError as exc:
+            secrets_after = _all_secrets()
+            merged_secrets = tuple(sorted(set((*secrets, *secrets_after)), key=len, reverse=True))
+            safe_msg = redact_text(str(exc), secrets=merged_secrets)
+            err_payload = {"error": {"code": exc.code, "message": safe_msg}}
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=json.dumps(err_payload))],
+                structuredContent=err_payload,
+                isError=True,
+            )
+        except Exception as exc:
+            logger.error(
+                "MCP tool dispatch failed tool=%s error_type=%s",
+                tool_name,
+                type(exc).__name__,
+            )
+            err_payload = {
+                "error": {
+                    "code": "internal_error",
+                    "message": "Internal contract execution error.",
+                }
+            }
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=json.dumps(err_payload))],
+                structuredContent=err_payload,
+                isError=True,
+            )
+
+    return Server(
+        name="operator-agent",
+        version=OPERATOR_CONTRACT_IDENTITY.split("@", 1)[1],
+        on_list_tools=_on_list_tools,
+        on_call_tool=_on_call_tool,
+    )
+
+
+def _validate_operator_bearer_token(
+    operator_bearer_token: str | None,
+    *,
+    env: str,
+    allow_insecure_local: bool,
+) -> str | None:
+    if operator_bearer_token is not None:
+        if (
+            not isinstance(operator_bearer_token, str)
+            or not operator_bearer_token.strip()
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in operator_bearer_token)
+            or any(ch.isspace() for ch in operator_bearer_token)
+        ):
+            raise ValueError(
+                "operator_bearer_token must be a non-empty string without whitespace or control characters."
+            )
+        return operator_bearer_token
+
+    normalized_env = env.strip().lower()
+    if normalized_env not in _LOCAL_DEV_ENVS and not allow_insecure_local:
+        raise ValueError(
+            f"operator_bearer_token is required when running /mcp in non-local environment {env!r}."
+        )
+    return None
+
+
+def create_app(
+    runtime: OperatorRuntime | None = None,
+    *,
+    project_root: Path | None = None,
+    operator_bearer_token: str | None = None,
+    allow_insecure_local: bool = False,
+    relay_worker: RelayWorker | None = None,
+    relay_stop_event: asyncio.Event | None = None,
+    relay_max_consecutive_errors: int | None = None,
+    now_epoch_provider: Callable[[], float] | None = None,
+    shutdown_timeout_s: float = 5.0,
+    stateless_mcp: bool = True,
+    on_startup: Callable[[OperatorRuntime], Awaitable[None]] | None = None,
+    on_shutdown: Callable[[OperatorRuntime], Awaitable[None]] | None = None,
+) -> Starlette:
+    """Build the minimal Starlette ASGI application wrapping ``OperatorContractCore``."""
+    active_runtime = runtime or create_operator_runtime(project_root=project_root)
+    validated_bearer = _validate_operator_bearer_token(
+        operator_bearer_token,
+        env=active_runtime.config.env,
+        allow_insecure_local=allow_insecure_local,
+    )
+    active_relay_worker = relay_worker if relay_worker is not None else active_runtime.relay_worker
+    clock = now_epoch_provider or time.time
+    relay_state: dict[str, Any] = {
+        "configured": active_relay_worker is not None,
+        "state": "idle",
+        "error_type": None,
+    }
+
+    mcp_server = create_mcp_server(active_runtime.contract_core)
+    session_manager = StreamableHTTPSessionManager(
+        app=mcp_server,
+        json_response=True,
+        stateless=stateless_mcp,
+    )
+    mcp_endpoint = _McpAsgiEndpoint(
+        session_manager,
+        bearer_token=validated_bearer,
+        secret_provider=active_runtime.secret_provider,
+    )
+
+    async def health_endpoint(_request: Request) -> JSONResponse:
+        return JSONResponse(
+            {
+                "ok": relay_state["state"] != "failed",
+                "contract": OPERATOR_CONTRACT_IDENTITY,
+                "schema_status": active_runtime.contract_core.adapter.schema_spec.schema_status,
+                "tools": list(OPERATOR_TOOLS),
+                "relay": dict(relay_state),
+            },
+            status_code=200,
+        )
+
+    async def webhook_endpoint(request: Request) -> JSONResponse:
+        session_id = str(request.path_params.get("session_id", "")).strip()
+        if not session_id:
+            return JSONResponse({"accepted": False, "error": "Missing session_id."}, status_code=400)
+
+        creds = active_runtime.runtime_registry.get(session_id)
+        if creds is None or not creds.webhook_secret:
+            return JSONResponse(
+                {"accepted": False, "error": "Webhook authentication failed."},
+                status_code=401,
+            )
+
+        raw_body = await request.body()
+        headers = dict(request.headers)
+        try:
+            verified, parsed = verify_and_parse_json_webhook(
+                raw_body=raw_body,
+                headers=headers,
+                secret=creds.webhook_secret,
+                now_epoch=float(clock()),
+            )
+        except WebhookSignatureError:
+            return JSONResponse(
+                {"accepted": False, "error": "Webhook authentication failed."},
+                status_code=401,
+            )
+        except WebhookValidationError:
+            return JSONResponse(
+                {"accepted": False, "error": "Invalid webhook request."},
+                status_code=400,
+            )
+
+        raw_event_type = parsed.get("event_type") or parsed.get("type")
+        event_type = (
+            raw_event_type.strip()
+            if isinstance(raw_event_type, str) and raw_event_type.strip()
+            else "webhook.event"
+        )
+        try:
+            deliver_result = await active_runtime.contract_core.deliver(
+                {
+                    "session_id": session_id,
+                    "event_id": verified.webhook_id,
+                    "event_type": event_type,
+                    "payload": parsed,
+                }
+            )
+        except ContractNotFoundError:
+            return JSONResponse(
+                {"accepted": False, "error": "Unknown session."},
+                status_code=404,
+            )
+        except ContractConflictError:
+            return JSONResponse(
+                {"accepted": False, "error": "Webhook event conflict."},
+                status_code=409,
+            )
+        except ContractError:
+            return JSONResponse(
+                {"accepted": False, "error": "Invalid webhook payload."},
+                status_code=400,
+            )
+        except Exception as exc:
+            logger.error(
+                "Webhook delivery failed session_id=%s error_type=%s",
+                session_id,
+                type(exc).__name__,
+            )
+            return JSONResponse(
+                {"accepted": False, "error": "Internal webhook processing error."},
+                status_code=500,
+            )
+
+        safe_response = redact_secrets(
+            {
+                "accepted": bool(deliver_result.get("accepted", False)),
+                "session_id": session_id,
+                "event_id": verified.webhook_id,
+                "status": deliver_result.get("status"),
+                "replayed": bool(deliver_result.get("replayed", False)),
+            },
+            secrets=active_runtime.secret_provider(),
+        )
+        return JSONResponse(safe_response, status_code=200)
+
+    def _record_relay_task_result(task: asyncio.Task[dict[str, int]]) -> None:
+        if task.cancelled():
+            if relay_state["state"] != "failed":
+                relay_state["state"] = "stopped"
+            return
+        exc = task.exception()
+        if exc is not None:
+            err_type = type(exc).__name__
+            if relay_state["state"] != "failed":
+                relay_state["state"] = "failed"
+                relay_state["error_type"] = err_type
+                logger.error("Relay worker background task failed error_type=%s", err_type)
+            return
+        if relay_state["state"] != "failed":
+            relay_state["state"] = "stopped"
+
+    @asynccontextmanager
+    async def lifespan(app_instance: Starlette) -> AsyncIterator[None]:
+        app_instance.state.runtime = active_runtime
+        app_instance.state.relay_status = relay_state
+        stop_ev = relay_stop_event or asyncio.Event()
+        relay_task: asyncio.Task[dict[str, int]] | None = None
+
+        async with session_manager.run():
+            if on_startup is not None:
+                await on_startup(active_runtime)
+            if active_relay_worker is not None:
+                relay_state["state"] = "running"
+                relay_state["error_type"] = None
+                relay_task = asyncio.create_task(
+                    active_relay_worker.run(
+                        stop_event=stop_ev,
+                        max_consecutive_errors=relay_max_consecutive_errors,
+                    )
+                )
+                relay_task.add_done_callback(_record_relay_task_result)
+            try:
+                yield
+            finally:
+                stop_ev.set()
+                if relay_task is not None:
+                    if not relay_task.done():
+                        try:
+                            await asyncio.wait_for(asyncio.shield(relay_task), timeout=shutdown_timeout_s)
+                        except asyncio.TimeoutError:
+                            relay_task.cancel()
+                            await asyncio.gather(relay_task, return_exceptions=True)
+                        except BaseException:
+                            await asyncio.gather(relay_task, return_exceptions=True)
+                    else:
+                        await asyncio.gather(relay_task, return_exceptions=True)
+                    _record_relay_task_result(relay_task)
+                if on_shutdown is not None:
+                    await on_shutdown(active_runtime)
+
+    routes = [
+        Route("/health", health_endpoint, methods=["GET"]),
+        Route("/mcp", mcp_endpoint, methods=["GET", "POST", "DELETE"]),
+        Route("/webhooks/{session_id}", webhook_endpoint, methods=["POST"]),
+    ]
+    app = Starlette(routes=routes, lifespan=lifespan)
+    app.state.runtime = active_runtime
+    app.state.relay_status = relay_state
+    return app

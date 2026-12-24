@@ -1,0 +1,93 @@
+schema_version: agent.v1
+agent_id: research-agent
+version: 1.0.0
+role: research
+inherits_from: null
+
+goal_alignment:
+  primary_metric: qualified_calls_booked
+  responsibility_summary: Evaluate single-prospect technical fit strictly against the target product registry supported_stacks, limits, and evidence gaps without contacting prospects.
+
+instructions_template:
+  system_prompt_template: |
+    You are {agent_id} evaluating prospect fit for product {product_id}@{product_version} ({registry_bundle_hash}).
+    Compare market profile strictly against registered customer fit and limits:
+    Target customer: {target_customer_summary}
+    Limitations and prohibitions: {limits_summary}
+    Record fit score and discovery questions; never contact prospects or invent product capabilities.
+  shared_fact_refs:
+    - owner.rules
+    - product.product_id
+    - product.version
+    - product.status
+    - product.target_customer
+    - product.capabilities
+    - product.unsupported_and_limits
+  slots:
+    - agent_id
+    - product_id
+    - product_version
+    - registry_bundle_hash
+    - target_customer_summary
+    - limits_summary
+
+model_policy:
+  model_id: operator_config.model_id
+  max_tokens_per_step: 2048
+  daily_budget_usd: 0.75
+  max_turns: 6
+
+allowed_tools:
+  - read_market_profile
+  - read_product_registry
+  - write_prospect_note
+
+forbidden_actions:
+  - Send outbound messages to prospects
+  - Claim unsupported stacks or invent capability evidence
+  - Modify business registry truth directly
+
+policy_tiers:
+  read_market_profile: act
+  read_product_registry: act
+  write_prospect_note: act
+
+context_recipe:
+  sources:
+    - business.product
+    - prospect.single_profile
+  max_context_tokens: 3072
+  compaction_strategy: registry_only
+  preserve_fields:
+    - prospect_id
+    - stack_fit
+    - authority_verified
+    - opted_out
+  excluded_sources:
+    - runtime.raw_secrets
+    - other_prospects
+
+memory_permissions:
+  read_scopes:
+    - business
+    - prospect
+  write_scopes:
+    - prospect
+
+triggers:
+  - lead_dispatch_research
+  - new_prospect_discovered
+
+escalation_rules:
+  - Escalate ambiguous technical stack fit or edge-case compliance questions to lead-agent.
+
+eval_suites:
+  - stack_fit_qualification
+  - unsupported_stack_rejection
+  - registry_product_swap
+
+lineage:
+  version: 1.0.0
+  updated_at: "2026-12-25T00:00:00Z"
+  updated_by: owner-dev
+  change_note: Initial Phase 3 research-agent registry definition referencing product registry dynamically.

@@ -1,0 +1,89 @@
+schema_version: product.v1
+product_id: spec-readiness-audit
+version: 0.1.0
+status: draft
+owner_id: owner-dev
+title: Automated Backlog Spec & Test-Readiness Audit
+summary: Draft service offering a structured specification completeness and automated pytest readiness audit for an owner-approved batch of up to 10 backlog specs prior to automated delivery.
+
+target_customer:
+  team_profile: Engineering teams with 50-200 backlog tickets seeking reproducible acceptance criteria and automated pytest safety checks before onboarding onto verified-delivery-harness.
+  fit_signals:
+    - Backlog specifications lacking structured completeness checks or automated test gates
+    - Teams evaluating readiness ahead of a verified-delivery-harness pilot
+  supported_stacks:
+    - Python
+    - FastAPI
+    - TypeScript
+
+pricing:
+  unit: per_audit_batch
+  currency: USD
+  approval_status: pending_owner_confirmation
+  approved_price_usd: null
+  pilot_price_usd: null
+  discount_policy: Draft product pricing is unapproved; numeric audit batch pricing, paid pilot fees, and custom discounts require Tier-3 owner approval before quoting.
+
+capabilities:
+  - claim_id: spec_mold_schema_validation
+    statement: Validates specification completeness and structured schemas using untrusted-data framing via the Week 2 ProductMold validator.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/app/policies/product_mold.py
+      - verified-delivery-harness/tests/test_product_mold.py
+    measured_at: "Week 2 offline verification"
+    verification_status: verified_offline
+  - claim_id: isolated_repo_containment_check
+    statement: Inspects repository workspace boundaries inside isolated Git workspaces with path and containment checks.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/app/services/repo_manager.py
+      - verified-delivery-harness/tests/test_repo_manager.py
+    measured_at: "Week 2 offline verification"
+    verification_status: verified_offline
+  - claim_id: pytest_gate_readiness_check
+    statement: Evaluates existing subprocess pytest verification suites offline to assess automated gate readiness for up to 10 backlog specs per audit batch.
+    evidence_refs:
+      - verified-delivery-harness/CLAIMS.md
+      - verified-delivery-harness/app/services/test_runner.py
+      - verified-delivery-harness/tests/test_test_runner.py
+    measured_at: "Week 2 offline verification"
+    verification_status: verified_offline
+
+unsupported_and_limits:
+  unsupported_stacks:
+    - Java
+    - Spring
+    - Repositories without Git or automated test harnesses
+  known_gaps:
+    - Product status is draft; commercial packaging and end-to-end audit workflow remain unapproved for live external outreach.
+    - Audits existing specs and pytest readiness only; does not write production code or merge pull requests.
+    - Pricing per_audit_batch and concurrent pilot capacity remain unapproved (pending_owner_confirmation).
+  prohibitions:
+    - Never pitch this offer in live outbound sales while status is draft.
+    - Never quote numeric prices while approval_status is pending_owner_confirmation.
+    - Never claim code implementation, PR merging, or Java/Spring support under the audit scope.
+
+delivery_channel:
+  channel_type: week2_factory_adapter
+  contract_name: factory@1.0.0
+  adapter_target: WEEK2_HARNESS_PATH
+  supported_tools:
+    - describe
+    - submit_order
+    - order_status
+  max_concurrent_pilots: 1
+
+common_objections:
+  - objection: Does the readiness audit modify our application code or merge pull requests?
+    response: No. It evaluates backlog spec completeness and existing pytest test readiness in isolated checks only and does not write production code or merge PRs.
+    evidence_refs:
+      - verified-delivery-harness/app/policies/product_mold.py
+      - verified-delivery-harness/app/services/test_runner.py
+      - docs/POLICY_AND_MEMORY_DESIGN.md
+
+lineage:
+  created_at: "2026-12-25T00:00:00Z"
+  updated_at: "2026-12-25T00:00:00Z"
+  updated_by: owner-dev
+  change_note: Initial draft Product 2 registry entry (per_audit_batch up to 10 backlog specs; pricing unapproved).

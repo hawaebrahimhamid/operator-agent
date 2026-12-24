@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -43,27 +43,36 @@ def is_sensitive_key(key: str) -> bool:
     return any(tok in normalized for tok in _SENSITIVE_KEY_TOKENS)
 
 
-def redact_text(value: str) -> str:
-    """Mask bearer tokens, relay keys, webhook secrets, and API keys in text."""
-    return _SENSITIVE_TEXT_RE.sub(REDACTED, value)
+def redact_text(value: str, *, secrets: Sequence[str] = ()) -> str:
+    """Mask literal active secrets plus bearer tokens, relay keys, webhook secrets, and API keys."""
+    cleaned = str(value)
+    for secret in sorted({s for s in secrets if isinstance(s, str) and s}, key=len, reverse=True):
+        if secret in cleaned:
+            cleaned = cleaned.replace(secret, REDACTED)
+    return _SENSITIVE_TEXT_RE.sub(REDACTED, cleaned)
 
 
-def redact_secrets(value: Any) -> Any:
+def redact_secrets(value: Any, *, secrets: Sequence[str] = ()) -> Any:
     """Recursively sanitize dicts, lists, and strings before logging or tracing."""
-    if isinstance(value, str):
-        return redact_text(value)
-    if isinstance(value, Mapping):
-        sanitized: dict[str, Any] = {}
-        for k, v in value.items():
-            key_str = str(k)
-            if is_sensitive_key(key_str):
-                sanitized[key_str] = REDACTED
-            else:
-                sanitized[key_str] = redact_secrets(v)
-        return sanitized
-    if isinstance(value, (list, tuple)):
-        return [redact_secrets(item) for item in value]
-    return value
+    sorted_secrets = tuple(sorted({s for s in secrets if isinstance(s, str) and s}, key=len, reverse=True))
+
+    def _redact(node: Any) -> Any:
+        if isinstance(node, str):
+            return redact_text(node, secrets=sorted_secrets)
+        if isinstance(node, Mapping):
+            sanitized: dict[str, Any] = {}
+            for k, v in node.items():
+                key_str = str(k)
+                if is_sensitive_key(key_str):
+                    sanitized[key_str] = REDACTED
+                else:
+                    sanitized[key_str] = _redact(v)
+            return sanitized
+        if isinstance(node, (list, tuple)):
+            return [_redact(item) for item in node]
+        return node
+
+    return _redact(value)
 
 
 @dataclass(frozen=True)

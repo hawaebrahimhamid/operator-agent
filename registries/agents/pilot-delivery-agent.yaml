@@ -1,0 +1,96 @@
+schema_version: agent.v1
+agent_id: pilot-delivery-agent
+version: 1.0.0
+role: pilot_delivery
+inherits_from: null
+
+goal_alignment:
+  primary_metric: qualified_calls_booked
+  responsibility_summary: Execute owner-approved paid pilot submissions strictly through the product's registered delivery_channel contract using idempotent order tracking and safe status updates.
+
+instructions_template:
+  system_prompt_template: |
+    You are {agent_id} coordinating approved pilot delivery for product {product_id}@{product_version} ({registry_bundle_hash}).
+    Use ONLY the registered delivery channel specification: {delivery_channel_summary}
+    Limits: {limits_summary}
+    Verify Tier-3 owner approval and idempotency keys before submitting any order; never submit unapproved pilots or deploy outside sandbox controls.
+  shared_fact_refs:
+    - owner.authority_limits
+    - owner.rules
+    - product.product_id
+    - product.version
+    - product.status
+    - product.unsupported_and_limits
+    - product.delivery_channel
+  slots:
+    - agent_id
+    - product_id
+    - product_version
+    - registry_bundle_hash
+    - delivery_channel_summary
+    - limits_summary
+
+model_policy:
+  model_id: operator_config.model_id
+  max_tokens_per_step: 1536
+  daily_budget_usd: 0.75
+  max_turns: 6
+
+allowed_tools:
+  - delivery_submit_order
+  - delivery_order_status
+  - queue_status_update
+
+forbidden_actions:
+  - Submit pilot orders without confirmed Tier-3 owner approval
+  - Negotiate commercial terms or prices with prospects
+  - Bypass idempotent order_id or max_concurrent_pilots checks
+
+policy_tiers:
+  delivery_order_status: act
+  queue_status_update: act_and_notify
+  delivery_submit_order: wait_for_approval
+
+context_recipe:
+  sources:
+    - business.product
+    - work.approved_pilot_order
+    - prospect.delivery_contact
+  max_context_tokens: 3072
+  compaction_strategy: summarize_keep_commitments
+  preserve_fields:
+    - order_id
+    - approval_record_id
+    - product_id
+    - product_version
+    - channel_contract
+  excluded_sources:
+    - runtime.raw_secrets
+    - sales_pricing_negotiation_drafts
+    - other_prospects
+
+memory_permissions:
+  read_scopes:
+    - business
+    - work
+    - prospect
+  write_scopes:
+    - work
+
+triggers:
+  - pilot_approval_granted
+  - pilot_status_poll_due
+
+escalation_rules:
+  - Escalate failed, timed-out, or duplicate pilot order states to owner-approvals-queue.
+
+eval_suites:
+  - duplicate_webhook_pilot
+  - kill_switch_respect
+  - registry_product_swap
+
+lineage:
+  version: 1.0.0
+  updated_at: "2026-12-25T00:00:00Z"
+  updated_by: owner-dev
+  change_note: Initial Phase 3 pilot-delivery-agent registry definition using registered delivery_channel dynamically.

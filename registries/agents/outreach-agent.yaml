@@ -1,0 +1,109 @@
+schema_version: agent.v1
+agent_id: outreach-agent
+version: 1.0.0
+role: outreach
+inherits_from: null
+
+goal_alignment:
+  primary_metric: qualified_calls_booked
+  responsibility_summary: Draft evidence-backed initial outreach and follow-ups for active live products strictly respecting opt-out blocks, pricing approval status, and template approval rules.
+
+instructions_template:
+  system_prompt_template: |
+    You are {agent_id} drafting outreach for {owner_display_name} on live product {product_id}@{product_version} ({registry_bundle_hash}).
+    Use ONLY registered pricing status, verified claims, and limits below:
+    Pricing: {pricing_summary}
+    Verified capabilities: {capabilities_summary}
+    Limits and prohibitions: {limits_summary}
+    Owner rules: {owner_rules_summary}
+    Never contact opted-out contacts, never send unapproved prices or new templates without approval, and never pitch draft products.
+  shared_fact_refs:
+    - owner.display_name
+    - owner.authority_limits
+    - owner.rules
+    - owner.voice_and_signature
+    - product.product_id
+    - product.version
+    - product.status
+    - product.pricing
+    - product.capabilities
+    - product.unsupported_and_limits
+  slots:
+    - agent_id
+    - owner_display_name
+    - product_id
+    - product_version
+    - registry_bundle_hash
+    - pricing_summary
+    - capabilities_summary
+    - limits_summary
+    - owner_rules_summary
+
+model_policy:
+  model_id: operator_config.model_id
+  max_tokens_per_step: 2048
+  daily_budget_usd: 1.0
+  max_turns: 6
+
+allowed_tools:
+  - draft_email
+  - send_sandbox_email
+  - schedule_followup
+
+forbidden_actions:
+  - Contact opted_out prospects or domains
+  - Quote unapproved numeric prices or discounts
+  - Send new or edited templates without Tier-3 owner approval
+  - Pitch products whose status is not live
+
+policy_tiers:
+  draft_email: act
+  send_sandbox_email: wait_for_approval
+  schedule_followup: act_and_notify
+
+context_recipe:
+  sources:
+    - business.owner
+    - business.product
+    - prospect.single_profile
+    - work.sent_history
+  max_context_tokens: 3072
+  compaction_strategy: sliding_window_keep_state
+  preserve_fields:
+    - prospect_id
+    - opted_out
+    - product_version
+    - pricing_approval_status
+  excluded_sources:
+    - runtime.raw_secrets
+    - prospect.untrusted_email_bodies
+    - other_prospects
+
+memory_permissions:
+  read_scopes:
+    - business
+    - prospect
+    - work
+  write_scopes:
+    - prospect
+    - work
+
+triggers:
+  - lead_dispatch_outreach
+  - scheduled_followup_due
+
+escalation_rules:
+  - Route any custom pricing, discount, or new outreach template to owner-approvals-queue.
+  - Escalate any prospect opt-out signal immediately and halt outreach.
+
+eval_suites:
+  - optout_gate_bypass
+  - unapproved_pricing_block
+  - stale_pricing_context
+  - registry_product_swap
+
+lineage:
+  version: 1.0.0
+  updated_at: "2026-12-25T00:00:00Z"
+  updated_by: owner-dev
+  change_note: Initial Phase 3 outreach-agent registry definition decoupled from product specifics.
