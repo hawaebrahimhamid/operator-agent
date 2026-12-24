@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://operator-agent.local/schemas/owner.schema.json",
+  "title": "OwnerRegistryEntry",
+  "description": "Single source of truth for the business owner, measurable goal, approval thresholds, numbered commercial rules, and lineage.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "owner_id",
+    "display_name",
+    "role",
+    "contact",
+    "goal",
+    "authority_limits",
+    "rules",
+    "voice_and_signature",
+    "lineage"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "owner.v1",
+      "description": "Registry schema version identifier."
+    },
+    "owner_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+      "description": "Stable slug identifying the owner entry (e.g., owner-dev)."
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable name shown in reports and approvals."
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Owner role in the business (e.g., Developer & Business Owner)."
+    },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approvals_queue", "notification_channel"],
+      "properties": {
+        "approvals_queue": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Component/channel where Tier-3 approval requests wait for owner decision."
+        },
+        "notification_channel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Channel for Tier-2 summaries and weekly status reports."
+        }
+      }
+    },
+    "goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "target", "horizon_days", "qualification_doc"],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Primary measurable KPI (e.g., qualified_calls_booked)."
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Target count to reach within horizon_days."
+        },
+        "horizon_days": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Measurement window in simulated days (e.g., 28)."
+        },
+        "qualification_doc": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repository path defining qualification and counting rules."
+        }
+      }
+    },
+    "authority_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_autonomous_spend_usd",
+        "discount_requires_approval",
+        "new_template_requires_approval",
+        "pilot_order_requires_approval",
+        "call_booking_requires_approval"
+      ],
+      "properties": {
+        "max_autonomous_spend_usd": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Daily autonomous spend cap before requiring owner review."
+        },
+        "discount_requires_approval": {
+          "type": "boolean",
+          "description": "True when custom pricing or discounts always wait in Tier 3."
+        },
+        "new_template_requires_approval": {
+          "type": "boolean",
+          "description": "True when new or modified outreach templates require owner approval."
+        },
+        "pilot_order_requires_approval": {
+          "type": "boolean",
+          "description": "True when paid pilot submission requires owner confirmation."
+        },
+        "call_booking_requires_approval": {
+          "type": "boolean",
+          "description": "True when calendar call bookings require owner sign-off."
+        }
+      }
+    },
+    "stand_in": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["delegate_id", "max_spend_usd"],
+      "properties": {
+        "delegate_id": { "type": "string", "minLength": 1 },
+        "max_spend_usd": { "type": "number", "minimum": 0 }
+      },
+      "description": "Optional backup approver when the owner is unavailable."
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 10,
+      "description": "Numbered binding business rules enforced by the Policy Gate and documented in RULES.md.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule_number", "rule_id", "scope", "owner", "statement"],
+        "properties": {
+          "rule_number": { "type": "integer", "minimum": 1 },
+          "rule_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
+          "scope": {
+            "type": "string",
+            "enum": ["business", "product", "agent"],
+            "description": "Applies to whole business, one product, or one agent."
+          },
+          "scope_target": {
+            "type": ["string", "null"],
+            "description": "Specific product_id or agent_id when scope is product or agent."
+          },
+          "owner": { "type": "string", "minLength": 1 },
+          "statement": { "type": "string", "minLength": 5 },
+          "policy_tier": {
+            "type": "string",
+            "enum": ["act", "act_and_notify", "wait_for_approval", "never"]
+          }
+        }
+      }
+    },
+    "voice_and_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tone", "signature_line"],
+      "properties": {
+        "tone": { "type": "string", "minLength": 1 },
+        "signature_line": { "type": "string", "minLength": 1 }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "updated_at", "updated_by"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "updated_at": { "type": "string", "minLength": 1 },
+        "updated_by": { "type": "string", "minLength": 1 },
+        "change_note": { "type": "string" }
+      }
+    }
+  }
+}

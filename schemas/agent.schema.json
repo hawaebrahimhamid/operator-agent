@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://operator-agent.local/schemas/agent.schema.json",
+  "title": "AgentRegistryEntry",
+  "description": "Unified schema for the Lead Agent and specialist agents executed by one shared schema-driven loop.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "agent_id",
+    "version",
+    "role",
+    "goal_alignment",
+    "instructions_template",
+    "model_policy",
+    "allowed_tools",
+    "forbidden_actions",
+    "policy_tiers",
+    "context_recipe",
+    "memory_permissions",
+    "triggers",
+    "escalation_rules",
+    "eval_suites",
+    "lineage"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "agent.v1",
+      "description": "Agent registry schema version identifier."
+    },
+    "agent_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "role": {
+      "type": "string",
+      "enum": ["lead", "research", "outreach", "conversation", "pilot_delivery"]
+    },
+    "inherits_from": {
+      "type": ["string", "null"],
+      "description": "Optional base agent profile; core safety rules in executor cannot be removed by overrides."
+    },
+    "goal_alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary_metric", "responsibility_summary"],
+      "properties": {
+        "primary_metric": { "type": "string", "minLength": 1 },
+        "responsibility_summary": { "type": "string", "minLength": 10 }
+      }
+    },
+    "instructions_template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system_prompt_template", "shared_fact_refs", "slots"],
+      "properties": {
+        "system_prompt_template": { "type": "string", "minLength": 10 },
+        "shared_fact_refs": {
+          "type": "array",
+          "minItems": 1,
+          "description": "References to business registry entries injected at runtime; prevents hardcoded duplicate prices or rules.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "slots": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "model_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model_id", "max_tokens_per_step", "daily_budget_usd", "max_turns"],
+      "properties": {
+        "model_id": { "type": "string", "minLength": 1 },
+        "max_tokens_per_step": { "type": "integer", "minimum": 128 },
+        "daily_budget_usd": { "type": "number", "minimum": 0 },
+        "max_turns": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "allowed_tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "forbidden_actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "policy_tiers": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Maps each allowed tool or action kind to one of the four deterministic policy tiers.",
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["act", "act_and_notify", "wait_for_approval", "never"]
+      }
+    },
+    "context_recipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "max_context_tokens",
+        "compaction_strategy",
+        "preserve_fields",
+        "excluded_sources"
+      ],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "max_context_tokens": { "type": "integer", "minimum": 512 },
+        "compaction_strategy": {
+          "type": "string",
+          "enum": ["summarize_keep_commitments", "sliding_window_keep_state", "registry_only"]
+        },
+        "preserve_fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "excluded_sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "memory_permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["read_scopes", "write_scopes"],
+      "properties": {
+        "read_scopes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "enum": ["prospect", "work", "business"] }
+        },
+        "write_scopes": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["prospect", "work"] },
+          "description": "Agents may never write directly to live business memory."
+        }
+      }
+    },
+    "triggers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "escalation_rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "eval_suites": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "updated_at", "updated_by"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "updated_at": { "type": "string", "minLength": 1 },
+        "updated_by": { "type": "string", "minLength": 1 },
+        "change_note": { "type": "string" }
+      }
+    }
+  }
+}

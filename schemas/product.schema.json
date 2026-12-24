@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://operator-agent.local/schemas/product.schema.json",
+  "title": "ProductRegistryEntry",
+  "description": "Single source of truth for an owner-registered product: offer, approved pricing, evidence-backed claims, explicit limits, and delivery channel.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "product_id",
+    "version",
+    "status",
+    "owner_id",
+    "title",
+    "summary",
+    "target_customer",
+    "pricing",
+    "capabilities",
+    "unsupported_and_limits",
+    "delivery_channel",
+    "common_objections",
+    "lineage"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "product.v1",
+      "description": "Product registry schema version identifier."
+    },
+    "product_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+      "description": "Unique product identifier slug (e.g., verified-delivery-harness)."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Semantic version pinned onto quotes and messages for auditability."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "live", "paused", "retired"],
+      "description": "Only live products may be pitched in active outreach."
+    },
+    "owner_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,62}$",
+      "description": "References owner_id in OwnerRegistryEntry."
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 10 },
+    "target_customer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["team_profile", "fit_signals", "supported_stacks"],
+      "properties": {
+        "team_profile": { "type": "string", "minLength": 1 },
+        "fit_signals": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "supported_stacks": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "pricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "currency",
+        "approval_status",
+        "approved_price_usd",
+        "pilot_price_usd",
+        "discount_policy"
+      ],
+      "properties": {
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Pricing unit (e.g., per accepted change, per audit batch)."
+        },
+        "currency": { "type": "string", "const": "USD" },
+        "approval_status": {
+          "type": "string",
+          "enum": ["approved", "pending_owner_confirmation"],
+          "description": "Agents may quote prices only when approval_status is approved."
+        },
+        "approved_price_usd": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Owner-approved unit price, or null while pending confirmation."
+        },
+        "pilot_price_usd": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Owner-approved paid pilot price, or null while pending confirmation."
+        },
+        "discount_policy": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Rules stating that custom discounts require Tier-3 owner approval."
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every outward capability claim MUST link to at least one verifiable evidence reference.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim_id", "statement", "evidence_refs", "measured_at"],
+        "properties": {
+          "claim_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,62}$" },
+          "statement": { "type": "string", "minLength": 5 },
+          "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "measured_at": { "type": "string", "minLength": 1 },
+          "verification_status": {
+            "type": "string",
+            "enum": ["verified_offline", "verified_live", "planned"]
+          }
+        }
+      }
+    },
+    "unsupported_and_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unsupported_stacks", "known_gaps", "prohibitions"],
+      "properties": {
+        "unsupported_stacks": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "known_gaps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "prohibitions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "delivery_channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "channel_type",
+        "contract_name",
+        "adapter_target",
+        "supported_tools",
+        "max_concurrent_pilots"
+      ],
+      "properties": {
+        "channel_type": {
+          "type": "string",
+          "enum": ["week2_factory_adapter", "world_mcp_service", "local_runner"]
+        },
+        "contract_name": { "type": "string", "minLength": 1 },
+        "adapter_target": { "type": "string", "minLength": 1 },
+        "supported_tools": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "max_concurrent_pilots": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "common_objections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["objection", "response", "evidence_refs"],
+        "properties": {
+          "objection": { "type": "string", "minLength": 1 },
+          "response": { "type": "string", "minLength": 1 },
+          "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created_at", "updated_at", "updated_by"],
+      "properties": {
+        "created_at": { "type": "string", "minLength": 1 },
+        "updated_at": { "type": "string", "minLength": 1 },
+        "updated_by": { "type": "string", "minLength": 1 },
+        "change_note": { "type": "string" }
+      }
+    }
+  }
+}
