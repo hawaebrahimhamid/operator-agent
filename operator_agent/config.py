@@ -107,6 +107,8 @@ class OperatorConfig:
     daily_budget_usd: float
     week2_harness_path: Path
     relay_url: str
+    enable_week2_factory: bool = False
+    week2_db_path: Path | None = None
 
 
 def load_config(
@@ -129,6 +131,11 @@ def load_config(
     if daily_budget < 0:
         raise ValueError("OPERATOR_DAILY_BUDGET_USD must be non-negative")
 
+    raw_w2_enable = os.getenv("OPERATOR_ENABLE_WEEK2_FACTORY", "").strip().lower()
+    enable_week2_factory = raw_w2_enable in {"1", "true", "yes", "on"}
+    raw_w2_db = os.getenv("OPERATOR_WEEK2_DB_PATH", "").strip()
+    week2_db_path = _resolve_dir(raw_w2_db) if raw_w2_db else None
+
     return OperatorConfig(
         env=os.getenv("OPERATOR_ENV", "test").strip() or "test",
         log_level=os.getenv("OPERATOR_LOG_LEVEL", "INFO").strip().upper() or "INFO",
@@ -142,4 +149,6 @@ def load_config(
             os.getenv("WEEK2_HARNESS_PATH", r"C:\Users\admin\Desktop\verified-delivery-harness")
         ),
         relay_url=os.getenv("SIMHOURS_RELAY_URL", "https://swan.10academy.org/api/mcp/relay").strip(),
+        enable_week2_factory=enable_week2_factory,
+        week2_db_path=week2_db_path,
     )

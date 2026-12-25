@@ -48,9 +48,11 @@ from operator_agent.contract_core import (
     OperatorContractCore,
 )
 from operator_agent.approvals import ApprovalManager, BusinessConfigManager
+from operator_agent.agents_base import ToolDispatcher
 from operator_agent.logging_setup import configure_logging
 from operator_agent.memory import OperatorMemoryStore, OutboxDispatcher
 from operator_agent.owner_auth import OwnerAuthenticator
+from operator_agent.pilot_delivery import FactoryChannelTransport, PilotDeliveryToolKit
 from operator_agent.policy import PolicyEngine, build_policy_protected_dispatcher
 from operator_agent.registries import RegistryLoader
 from operator_agent.relay import RelayItemHandler, RelayWorker
@@ -62,6 +64,7 @@ from operator_agent.webhook_auth import (
     WebhookValidationError,
     verify_and_parse_json_webhook,
 )
+from operator_agent.week2_factory_adapter import Week2FactoryAdapter
 from operator_agent.world_mcp import WorldMcpClient
 
 logger = logging.getLogger(__name__)
@@ -96,6 +99,9 @@ class OperatorRuntime:
     approval_manager: ApprovalManager | None = None
     policy_engine: PolicyEngine | None = None
     outbox_dispatcher: OutboxDispatcher | None = None
+    factory_transport: FactoryChannelTransport | None = None
+    pilot_toolkit: PilotDeliveryToolKit | None = None
+    pilot_dispatcher: ToolDispatcher | None = None
 
     @property
     def secret_provider(self) -> Callable[[], tuple[str, ...]]:
@@ -117,6 +123,10 @@ def create_operator_runtime(
     owner_authenticator: OwnerAuthenticator | None = None,
     registries_dir: Path | str | None = None,
     schemas_dir: Path | str | None = None,
+    factory_transport: FactoryChannelTransport | None = None,
+    enable_week2_factory: bool | None = None,
+    week2_db_path: Path | str | None = None,
+    week2_python_executable: Path | str | None = None,
 ) -> OperatorRuntime:
     """Wire persistence, logging, tracing, World MCP, and Phase 5 policy/approval components.
 
@@ -191,6 +201,60 @@ def create_operator_runtime(
         policy_engine=policy_engine,
     )
 
+    should_enable_week2 = (
+        bool(enable_week2_factory)
+        if enable_week2_factory is not None
+        else (
+            bool(cfg.enable_week2_factory)
+            or week2_db_path is not None
+            or cfg.week2_db_path is not None
+        )
+    )
+    effective_factory: FactoryChannelTransport | None = factory_transport
+    if effective_factory is None and should_enable_week2:
+        if cfg.env.strip().lower() not in _LOCAL_DEV_ENVS:
+            raise ValueError(
+                f"Week2FactoryAdapter is restricted to local/test mode; env={cfg.env!r} is forbidden."
+            )
+        resolved_w2_db = (
+            Path(week2_db_path)
+            if week2_db_path is not None
+            else (cfg.week2_db_path if cfg.week2_db_path is not None else (cfg.data_dir / "week2_test_orders.sqlite3"))
+        )
+        effective_factory = Week2FactoryAdapter(
+            week2_harness_path=cfg.week2_harness_path,
+            week2_db_path=resolved_w2_db,
+            python_executable=week2_python_executable,
+            secret_provider=provider,
+            text_scrubber=owner_scrubber,
+        )
+
+    pilot_toolkit = PilotDeliveryToolKit(
+        business_config=business_config,
+        memory_store=memory_store,
+        approval_manager=approval_manager,
+        policy_engine=policy_engine,
+        operator_store=store,
+        runtime_registry=registry,
+        factory_transport=effective_factory,
+        outbox_dispatcher=outbox_dispatcher,
+        text_scrubber=owner_scrubber,
+    )
+    pilot_dispatcher = ToolDispatcher(
+        business_config=business_config,
+        policy_engine=policy_engine,
+        tool_handlers={
+            "delivery_submit_order": pilot_toolkit.handle_delivery_submit_order,
+            "delivery_order_status": pilot_toolkit.handle_delivery_order_status,
+            "queue_status_update": pilot_toolkit.handle_queue_status_update,
+        },
+        tool_write_scopes={
+            "delivery_submit_order": ("work",),
+            "delivery_order_status": ("work",),
+            "queue_status_update": ("work",),
+        },
+    )
+
     return OperatorRuntime(
         config=cfg,
         runtime_registry=registry,
@@ -207,6 +271,9 @@ def create_operator_runtime(
         approval_manager=approval_manager,
         policy_engine=policy_engine,
         outbox_dispatcher=outbox_dispatcher,
+        factory_transport=effective_factory,
+        pilot_toolkit=pilot_toolkit,
+        pilot_dispatcher=pilot_dispatcher,
     )
 
 

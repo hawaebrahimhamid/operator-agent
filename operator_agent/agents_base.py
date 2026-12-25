@@ -11,6 +11,7 @@ import asyncio
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 import copy
 from datetime import datetime, timezone
+from dataclasses import replace as dataclass_replace
 from decimal import Decimal
 import inspect
 import json
@@ -1802,13 +1803,30 @@ class ToolDispatcher:
                         raise PolicyBlockedError(
                             f"Outbox idempotency_key {idem_val!r} belongs to action {ob.get('action_type')!r}, not {tool_name!r}."
                         )
+                    ob_hash = _payload_hash(str(ob["action_type"]), ob.get("payload") or {})
                     if ob.get("status") == "completed":
-                        ob_hash = _payload_hash(str(ob["action_type"]), ob.get("payload") or {})
                         if ob_hash != req_hash:
                             raise AgentOutputValidationError(
                                 f"Conflicting {tool_name} payload under idempotency_key={idem_val!r}."
                             )
                         completed_replay_tier = str(declared_tier or "wait_for_approval")
+                    elif ob.get("status") == "pending" and tool_name == "delivery_submit_order":
+                        if ob_hash != req_hash:
+                            raise AgentOutputValidationError(
+                                f"Conflicting {tool_name} payload under idempotency_key={idem_val!r}."
+                            )
+                        ob_id_str = str(ob["outbox_id"])
+                        ledger_rows = self.policy_engine.memory_store.list_event_ledger(
+                            session_id,
+                            scope="work",
+                            entity_ref=ob_id_str,
+                        )
+                        if any(ev.get("event_type") == "outbox.reconciled.requeue_retry" for ev in ledger_rows):
+                            req = dataclass_replace(
+                                req,
+                                outbox_id=ob_id_str,
+                                execution_key=idem_val,
+                            )
                     break
 
         if completed_replay_tier is not None:

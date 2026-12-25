@@ -54,6 +54,7 @@ from operator_agent.memory import (
     OperatorMemoryStore,
     OutboxDispatcher,
     OutboxReconciliationError,
+    _payload_hash,
 )
 from operator_agent.policy import (
     PolicyApprovalRequiredError,
@@ -498,6 +499,7 @@ class PilotDeliveryToolKit:
         session_id: str,
         order_id: str,
         product: ProductRegistryEntry,
+        exclude_pending_outbox_id: str | None = None,
     ) -> None:
         latest_orders = self._latest_pilot_orders_by_id(session_id)
         if order_id in latest_orders:
@@ -517,6 +519,12 @@ class PilotDeliveryToolKit:
         for ob in self.memory_store.list_outbox_actions(session_id):
             if ob.get("action_type") != "delivery_submit_order":
                 continue
+            if (
+                exclude_pending_outbox_id is not None
+                and str(ob.get("outbox_id")) == exclude_pending_outbox_id
+                and ob.get("status") == "pending"
+            ):
+                continue
             opay = ob.get("payload") or {}
             if str(opay.get("product_id", "")) != product.product_id:
                 continue
@@ -529,6 +537,40 @@ class PilotDeliveryToolKit:
                 f"Concurrent pilot limit exceeded for {product.product_id!r}: "
                 f"active={len(active_order_ids)} >= max_concurrent_pilots={max_conc}."
             )
+
+    def _resolve_verified_requeue_outbox(
+        self,
+        *,
+        session_id: str,
+        existing_outbox: Mapping[str, Any] | None,
+        clean_args: Mapping[str, Any],
+    ) -> tuple[str | None, str | None]:
+        """Return pinned ``(outbox_id, execution_key)`` ONLY for a verified reconciled retry."""
+        if existing_outbox is None or existing_outbox.get("status") != "pending":
+            return None, None
+        if existing_outbox.get("action_type") != "delivery_submit_order":
+            raise PolicyBlockedError(
+                f"Outbox idempotency_key {existing_outbox.get('idempotency_key')!r} belongs to action "
+                f"{existing_outbox.get('action_type')!r}, not 'delivery_submit_order'."
+            )
+        req_hash = _payload_hash("delivery_submit_order", clean_args)
+        ob_hash = _payload_hash(
+            str(existing_outbox["action_type"]),
+            existing_outbox.get("payload") or {},
+        )
+        if req_hash != ob_hash:
+            raise AgentOutputValidationError(
+                f"Conflicting delivery_submit_order payload under idempotency_key={existing_outbox.get('idempotency_key')!r}."
+            )
+        ob_id = str(existing_outbox["outbox_id"])
+        ledger_rows = self.memory_store.list_event_ledger(
+            session_id,
+            scope="work",
+            entity_ref=ob_id,
+        )
+        if not any(ev.get("event_type") == "outbox.reconciled.requeue_retry" for ev in ledger_rows):
+            return None, None
+        return ob_id, str(existing_outbox["idempotency_key"])
 
     def _record_failure_escalation(
         self,
@@ -650,6 +692,12 @@ class PilotDeliveryToolKit:
                     f"Outbox {existing_outbox['outbox_id']!r} is in {existing_outbox['status']!r}; reconcile before retry."
                 )
 
+        requeue_ob_id, requeue_exec_key = self._resolve_verified_requeue_outbox(
+            session_id=session_id,
+            existing_outbox=existing_outbox,
+            clean_args=clean_args,
+        )
+
         # 2. All 9 pre-dispatch safeguards BEFORE staging/reserving/consuming approvals
         _assert_kill_switches_clear(
             session_id=session_id,
@@ -672,6 +720,7 @@ class PilotDeliveryToolKit:
             session_id=session_id,
             order_id=args.order_id.strip(),
             product=product,
+            exclude_pending_outbox_id=requeue_ob_id,
         )
 
         if not args.approval_id:
@@ -688,6 +737,8 @@ class PilotDeliveryToolKit:
                 prospect_id=args.prospect_id.strip(),
                 company_id=args.company_id.strip(),
                 product_id=product.product_id,
+                outbox_id=requeue_ob_id,
+                execution_key=requeue_exec_key,
             )
         except ApprovalError as exc:
             raise PolicyBlockedError(f"Tier-3 pilot approval verification failed: {exc}") from None
@@ -913,6 +964,260 @@ class PilotDeliveryToolKit:
             delivery_completed=delivery_completed,
             checked_at_utc=now,
         ).model_dump(mode="json")
+
+    async def reconcile_interrupted_orders(
+        self,
+        *,
+        session_id: str,
+        outbox_id: str | None = None,
+        source: str = "supervisor:pilot_reconciliation",
+    ) -> list[dict[str, Any]]:
+        """Safely reconcile interrupted ``delivery_submit_order`` outbox rows via ``order_status``.
+
+        Never blindly calls ``submit_order``. Polls read-only ``order_status`` first
+        and either finalizes the existing order as completed/consumed or requeues when
+        Week 2 confirms the order was not persisted.
+        """
+        _assert_kill_switches_clear(
+            session_id=session_id,
+            business_config=self.business_config,
+            operator_store=self.operator_store,
+            runtime_registry=self.runtime_registry,
+        )
+        self.approval_manager.reconcile_after_restart(session_id, source=source)
+
+        targets = [
+            ob
+            for ob in self.memory_store.list_outbox_actions(session_id, status="needs_reconciliation")
+            if ob.get("action_type") == "delivery_submit_order"
+            and (outbox_id is None or str(ob.get("outbox_id")) == outbox_id)
+        ]
+        if not targets:
+            return []
+        if self.factory_transport is None:
+            raise PolicyBlockedError(
+                "No FactoryChannelTransport configured; cannot reconcile interrupted pilot orders."
+            )
+
+        outcomes: list[dict[str, Any]] = []
+        now = self._now_fn()
+        secrets = self._secrets()
+        for ob in targets:
+            ob_id = str(ob["outbox_id"])
+            exec_key = str(ob["idempotency_key"])
+            payload = dict(ob.get("payload") or {})
+            raw_oid = payload.get("order_id")
+            if not isinstance(raw_oid, str) or not raw_oid.strip():
+                raise AgentOutputValidationError(
+                    f"Interrupted pilot outbox {ob_id!r} lacks required order_id."
+                )
+            oid = raw_oid.strip()
+
+            raw_st = self.factory_transport.order_status(order_id=oid)
+            if inspect.isawaitable(raw_st):
+                raw_st = await raw_st
+            if not isinstance(raw_st, Mapping):
+                raise AgentOutputValidationError(
+                    "FactoryChannelTransport.order_status must return a mapping."
+                )
+            clean_st = self._scrub(dict(raw_st))
+
+            # Strict Factory v1 order_status contract validation BEFORE any mutation.
+            returned_oid = clean_st.get("order_id")
+            if not isinstance(returned_oid, str) or returned_oid.strip() != oid:
+                raise AgentOutputValidationError(
+                    f"Factory order_status returned mismatched order_id {returned_oid!r} for {oid!r}; "
+                    "leaving outbox in needs_reconciliation."
+                )
+            raw_state = clean_st.get("state")
+            if not isinstance(raw_state, str) or not raw_state.strip():
+                raise AgentOutputValidationError(
+                    f"Factory order_status missing non-empty 'state' for order {oid!r}; "
+                    "leaving outbox in needs_reconciliation."
+                )
+            norm_state = raw_state.strip().lower()
+            if norm_state not in {"queued", "building", "live", "completed", "failed"}:
+                raise AgentOutputValidationError(
+                    f"Unsupported Factory order_status state {raw_state!r} for order {oid!r}; "
+                    "leaving outbox in needs_reconciliation."
+                )
+            raw_stage = clean_st.get("stage")
+            if raw_stage is not None and not isinstance(raw_stage, str):
+                raise AgentOutputValidationError(
+                    f"Factory order_status 'stage' must be a string for order {oid!r}."
+                )
+            raw_release = clean_st.get("release")
+            if raw_release is not None and not isinstance(raw_release, str):
+                raise AgentOutputValidationError(
+                    f"Factory order_status 'release' must be a string for order {oid!r}."
+                )
+            raw_note = clean_st.get("note")
+            if raw_note is not None and not isinstance(raw_note, str):
+                raise AgentOutputValidationError(
+                    f"Factory order_status 'note' must be a string for order {oid!r}."
+                )
+
+            state = raw_state.strip()
+            stage = raw_stage if raw_stage is not None else None
+            release = raw_release.strip() if raw_release is not None and raw_release.strip() else None
+            note = raw_note if raw_note is not None else None
+
+            if norm_state == "failed" and note == "Order not found.":
+                self.memory_store.reconcile_outbox_action(
+                    ob_id,
+                    decision="requeue_retry",
+                    downstream_idempotent=True,
+                    verified_not_executed=True,
+                    source=source,
+                    ts_utc=now,
+                    secrets=secrets,
+                )
+                outcomes.append(
+                    {
+                        "outbox_id": ob_id,
+                        "order_id": oid,
+                        "outcome": "requeued_verified_not_executed",
+                        "factory_state": state,
+                    }
+                )
+                continue
+
+            factory_pid = (
+                str(payload["factory_product_id"]).strip()
+                if isinstance(payload.get("factory_product_id"), str)
+                and payload["factory_product_id"].strip()
+                else oid
+            )
+            product_id = str(payload.get("product_id") or "")
+            bundle = self.business_config.get_active_bundle()
+            prod_version = (
+                bundle.get_product(product_id, allow_draft=True).version
+                if product_id
+                else None
+            )
+
+            if norm_state == "failed":
+                err_msg = note or f"Week 2 order {oid!r} reported failed (stage={stage!r})."
+                self.memory_store.reconcile_outbox_action(
+                    ob_id,
+                    decision="mark_failed",
+                    error=err_msg,
+                    source=source,
+                    ts_utc=now,
+                    secrets=secrets,
+                )
+                self._record_failure_escalation(
+                    session_id=session_id,
+                    order_id=oid,
+                    prospect_id=str(payload.get("prospect_id") or ""),
+                    product_id=product_id,
+                    reason=err_msg,
+                )
+                self.memory_store.write_work_memory(
+                    session_id=session_id,
+                    work_key=f"pilot_order:{oid}",
+                    kind="pilot_order",
+                    prospect_id=str(payload.get("prospect_id") or "") or None,
+                    product_id=product_id or None,
+                    durable=True,
+                    source=source,
+                    ts_utc=now,
+                    secrets=secrets,
+                    value={
+                        "order_id": oid,
+                        "run_id": str(payload.get("run_id") or session_id),
+                        "outbox_id": ob_id,
+                        "approval_record_id": payload.get("approval_id"),
+                        "prospect_id": payload.get("prospect_id"),
+                        "company_id": payload.get("company_id"),
+                        "product_id": product_id,
+                        "product_version": prod_version,
+                        "factory_product_id": factory_pid,
+                        "channel_contract": "factory@1.0.0",
+                        "factory_state": state,
+                        "factory_stage": stage,
+                        "release": release,
+                        "note": note,
+                        "delivery_completed": False,
+                        "artifacts": [],
+                        "reconciled_at_utc": now,
+                    },
+                )
+                outcomes.append(
+                    {
+                        "outbox_id": ob_id,
+                        "order_id": oid,
+                        "outcome": "reconciled_failed_order",
+                        "factory_state": state,
+                        "release": release,
+                        "delivery_completed": False,
+                    }
+                )
+                continue
+
+            delivery_completed = norm_state in {"live", "completed"} and release is not None
+            reconciled_result = {
+                "accepted": True,
+                "product_id": factory_pid,
+                "message": f"Reconciled existing Week 2 order (state={state!r}).",
+                "reconciled": True,
+                "factory_state": state,
+                "release": release,
+            }
+            self.memory_store.reconcile_outbox_action(
+                ob_id,
+                decision="mark_completed",
+                result=reconciled_result,
+                step_name="pilot_order_submitted_queued",
+                source=source,
+                ts_utc=now,
+                secrets=secrets,
+            )
+            self.approval_manager.consume_for_outbox(
+                outbox_id=ob_id,
+                execution_key=exec_key,
+            )
+            self.memory_store.write_work_memory(
+                session_id=session_id,
+                work_key=f"pilot_order:{oid}",
+                kind="pilot_order",
+                prospect_id=str(payload.get("prospect_id") or "") or None,
+                product_id=product_id or None,
+                durable=True,
+                source=source,
+                ts_utc=now,
+                secrets=secrets,
+                value={
+                    "order_id": oid,
+                    "run_id": str(payload.get("run_id") or session_id),
+                    "outbox_id": ob_id,
+                    "approval_record_id": payload.get("approval_id"),
+                    "prospect_id": payload.get("prospect_id"),
+                    "company_id": payload.get("company_id"),
+                    "product_id": product_id,
+                    "product_version": prod_version,
+                    "factory_product_id": factory_pid,
+                    "channel_contract": "factory@1.0.0",
+                    "factory_state": state,
+                    "factory_stage": stage,
+                    "release": release,
+                    "note": note,
+                    "delivery_completed": delivery_completed,
+                    "artifacts": [],
+                    "reconciled_at_utc": now,
+                },
+            )
+            outcomes.append(
+                {
+                    "outbox_id": ob_id,
+                    "order_id": oid,
+                    "outcome": "reconciled_existing_order",
+                    "factory_state": state,
+                    "release": release,
+                    "delivery_completed": delivery_completed,
+                }
+            )
+        return outcomes
 
     def handle_queue_status_update(
         self,
