@@ -129,7 +129,7 @@ def _build_lead_harness(
         "sess-lead-1",
         world_mcp_url="https://example.invalid/mcp",
         world_bearer_token=opaque_secret,
-        webhook_secret="whsec_dGVzdF9zZWNyZXRfMDEyMzQ1Njc4OWFiY2RlZg==",
+        webhook_secret="test-dummy-webhook-lead-step2-not-real",
     )
 
     owner_auth = OwnerAuthenticator(

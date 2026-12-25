@@ -158,7 +158,7 @@ def _build_outreach_harness(
         session_id,
         world_mcp_url="https://example.invalid/mcp",
         world_bearer_token=opaque_secret,
-        webhook_secret="whsec_b3V0cmVhY2hfc2VjcmV0XzAxMjM0NTY3ODlhYmNk",
+        webhook_secret="test-dummy-webhook-outreach-step4-not-real",
     )
     now_state = {"dt": BASE_DT}
     owner_auth = OwnerAuthenticator(

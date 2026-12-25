@@ -133,7 +133,7 @@ def _build_research_harness(
         session_id,
         world_mcp_url="https://example.invalid/mcp",
         world_bearer_token=opaque_secret,
-        webhook_secret="whsec_cmVzZWFyY2hfYWdlbnRfc2VjcmV0XzAxMjM0NTY3ODk=",
+        webhook_secret="test-dummy-webhook-research-step3-not-real",
     )
     owner_auth = OwnerAuthenticator(
         owner_signing_secret=OWNER_SIGNING_SECRET,

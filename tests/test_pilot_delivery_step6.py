@@ -214,7 +214,7 @@ def _build_pilot_harness(
         session_id,
         world_mcp_url="https://example.invalid/mcp",
         world_bearer_token=opaque_secret,
-        webhook_secret="whsec_cGlsb3RfZGVsaXZlcnlfc2VjcmV0XzAxMjM0NQ==",
+        webhook_secret="test-dummy-webhook-pilot-step6-not-real",
     )
     now_state = {"dt": BASE_DT}
     owner_auth = OwnerAuthenticator(

@@ -171,7 +171,7 @@ def _build_conv_harness(
         session_id,
         world_mcp_url="https://example.invalid/mcp",
         world_bearer_token=opaque_secret,
-        webhook_secret="whsec_Y29udmVyc2F0aW9uX3NlY3JldF8wMTIzNDU2Nzg=",
+        webhook_secret="test-dummy-webhook-conv-step5-not-real",
     )
     now_state = {"dt": BASE_DT}
     owner_auth = OwnerAuthenticator(

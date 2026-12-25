@@ -777,7 +777,7 @@ def test_step7_strict_schema_validation_rejects_extra_wrong_types_secrets_and_co
         "sess-sec",
         world_mcp_url="https://x.invalid",
         world_bearer_token="opaque-unprefixed-secret-xyz",
-        webhook_secret="whsec_c2VjcmV0X3NlYzAxMjM0NTY3ODkwMTIzNDU=",
+        webhook_secret="test-dummy-webhook-handoffs-step7-not-real",
     )
     bad_sec_env = env.model_copy(update={"summary": "Contains opaque-unprefixed-secret-xyz leak"})
     with pytest.raises(AgentOutputValidationError, match="secret"):
