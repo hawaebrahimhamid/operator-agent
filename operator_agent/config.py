@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -23,6 +23,9 @@ _SENSITIVE_KEY_TOKENS = (
     "authorization",
     "relay_key",
     "webhook_secret",
+    "owner_auth",
+    "signing_key",
+    "hmac_signature",
 )
 
 _SENSITIVE_TEXT_RE = re.compile(
@@ -73,6 +76,21 @@ def redact_secrets(value: Any, *, secrets: Sequence[str] = ()) -> Any:
         return node
 
     return _redact(value)
+
+
+def apply_text_scrubber(value: Any, scrubber: Callable[[str], str] | None) -> Any:
+    """Recursively apply an opaque one-way text scrubber without exposing raw secrets."""
+    if scrubber is None:
+        return value
+    if isinstance(value, str):
+        return scrubber(value)
+    if isinstance(value, Mapping):
+        return {key: apply_text_scrubber(val, scrubber) for key, val in value.items()}
+    if isinstance(value, list):
+        return [apply_text_scrubber(item, scrubber) for item in value]
+    if isinstance(value, tuple):
+        return tuple(apply_text_scrubber(item, scrubber) for item in value)
+    return value
 
 
 @dataclass(frozen=True)

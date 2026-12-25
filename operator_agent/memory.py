@@ -26,7 +26,7 @@ import sqlite3
 from typing import Any
 import uuid
 
-from operator_agent.config import redact_text
+from operator_agent.config import apply_text_scrubber, redact_text
 from operator_agent.registries import RegistryBundle
 from operator_agent.runtime_state import RuntimeStateRegistry, sanitize_for_persistence
 from operator_agent.store import (
@@ -93,9 +93,11 @@ class OperatorMemoryStore:
         db_path: Path | str,
         *,
         secret_provider: Callable[[], Sequence[str]] | None = None,
+        text_scrubber: Callable[[str], str] | None = None,
     ) -> None:
         self.db_path = Path(db_path)
         self._secret_provider = secret_provider
+        self._text_scrubber = text_scrubber
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
@@ -296,11 +298,17 @@ class OperatorMemoryStore:
 
     def _sanitize_json_str(self, value: Any, *, secrets: Sequence[str] = ()) -> str:
         eff = self._effective_secrets(secrets)
-        cleaned = sanitize_for_persistence(value, secrets=eff)
+        cleaned = apply_text_scrubber(
+            sanitize_for_persistence(value, secrets=eff),
+            self._text_scrubber,
+        )
         return json.dumps(cleaned, ensure_ascii=False, allow_nan=False)
 
     def _scrub_str(self, value: str, *, secrets: Sequence[str] = ()) -> str:
-        return redact_text(str(value), secrets=self._effective_secrets(secrets))
+        cleaned = redact_text(str(value), secrets=self._effective_secrets(secrets))
+        if self._text_scrubber is not None:
+            cleaned = self._text_scrubber(cleaned)
+        return cleaned
 
     def _append_ledger_tx(
         self,
@@ -465,14 +473,32 @@ class OperatorMemoryStore:
         source: str,
         ts_utc: str | None = None,
         secrets: Sequence[str] = (),
+        opt_out_scope: str = "contact",
+        recipient_handle: str | None = None,
+        channel: str | None = None,
     ) -> dict[str, Any]:
-        """Persist a permanent opt-out suppression record in prospect memory."""
+        """Persist a permanent contact- or account-level opt-out suppression record."""
+        if opt_out_scope not in {"contact", "account"}:
+            raise ValueError(f"opt_out_scope must be 'contact' or 'account', got {opt_out_scope!r}.")
+        clean_handle = (
+            recipient_handle.strip().lower()
+            if isinstance(recipient_handle, str) and recipient_handle.strip()
+            else None
+        )
         return self.write_prospect_memory(
             session_id=session_id,
             company_id=company_id,
             prospect_id=prospect_id,
             fact_key="opt_out",
-            value={"opted_out": True, "reason": self._scrub_str(reason, secrets=secrets)},
+            value={
+                "opted_out": True,
+                "scope": opt_out_scope,
+                "company_id": company_id,
+                "prospect_id": prospect_id,
+                "recipient_handle": clean_handle,
+                "channel": channel,
+                "reason": self._scrub_str(reason, secrets=secrets),
+            },
             source=source,
             is_opt_out=True,
             durable=True,
@@ -492,6 +518,374 @@ class OperatorMemoryStore:
                 (session_id, prospect_id),
             ).fetchone()
             return row is not None
+
+    def is_contact_or_company_opted_out(
+        self,
+        session_id: str,
+        *,
+        prospect_id: str | None = None,
+        company_id: str | None = None,
+        recipient_handle: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Check contact & account opt-outs cleanly across channels and sessions.
+
+        - Within ``session_id``: matches ``prospect_id``, normalized ``recipient_handle``,
+          or same-session ``company_id`` account suppression.
+        - Across OTHER sessions: NEVER assumes ``prospect_id`` is globally unique; matches
+          ONLY normalized ``recipient_handle`` (contact-level across channels) OR verified
+          non-empty ``company_id`` (account-level).
+        """
+        norm_handle = (
+            recipient_handle.strip().lower()
+            if isinstance(recipient_handle, str) and recipient_handle.strip()
+            else None
+        )
+        norm_company = (
+            company_id.strip()
+            if isinstance(company_id, str) and company_id.strip() and company_id.strip().lower() != "unknown"
+            else None
+        )
+        with self._connect() as conn:
+            verified_company_ids: set[str] = set()
+            if norm_company:
+                verified_company_ids.add(norm_company)
+            if isinstance(prospect_id, str) and prospect_id.strip():
+                comp_rows = conn.execute(
+                    "SELECT DISTINCT company_id FROM prospect_memory WHERE session_id = ? AND prospect_id = ?",
+                    (session_id, prospect_id.strip()),
+                ).fetchall()
+                for cr in comp_rows:
+                    cid = str(cr["company_id"]).strip() if cr["company_id"] else ""
+                    if cid and cid.lower() != "unknown":
+                        verified_company_ids.add(cid)
+            if norm_handle is not None:
+                all_prospect_rows = conn.execute(
+                    "SELECT company_id, value_json FROM prospect_memory WHERE status IN ('active', 'superseded')"
+                ).fetchall()
+                for pr in all_prospect_rows:
+                    try:
+                        pval = json.loads(pr["value_json"])
+                    except Exception:
+                        continue
+                    if isinstance(pval, dict):
+                        ph = pval.get("recipient_handle")
+                        if isinstance(ph, str) and ph.strip().lower() == norm_handle:
+                            cid = str(pr["company_id"]).strip() if pr["company_id"] else ""
+                            if cid and cid.lower() != "unknown":
+                                verified_company_ids.add(cid)
+
+            opt_rows = conn.execute(
+                """
+                SELECT * FROM prospect_memory
+                WHERE is_opt_out = 1
+                ORDER BY ts_utc ASC, rowid ASC
+                """
+            ).fetchall()
+
+            for r in opt_rows:
+                val = json.loads(r["value_json"])
+                scope = str(val.get("scope") or "contact")
+                row_handle = (
+                    str(val["recipient_handle"]).strip().lower()
+                    if val.get("recipient_handle")
+                    else None
+                )
+                same_session = r["session_id"] == session_id
+                row_company = str(r["company_id"]).strip() if r["company_id"] else ""
+
+                # Contact suppression: same-session prospect_id OR normalized recipient_handle across any session/channel.
+                if same_session and prospect_id and r["prospect_id"] == prospect_id:
+                    return {
+                        "opted_out": True,
+                        "scope": scope,
+                        "match_by": "prospect_id",
+                        "entry_id": r["entry_id"],
+                        "company_id": r["company_id"],
+                        "prospect_id": r["prospect_id"],
+                        "cross_session": False,
+                    }
+                if norm_handle and row_handle and row_handle == norm_handle:
+                    return {
+                        "opted_out": True,
+                        "scope": scope,
+                        "match_by": "recipient_handle",
+                        "entry_id": r["entry_id"],
+                        "company_id": r["company_id"],
+                        "prospect_id": r["prospect_id"],
+                        "cross_session": not same_session,
+                    }
+                # Account suppression: matches verified company_id (never unknown/empty) across sessions & channels.
+                if scope == "account" and row_company and row_company in verified_company_ids:
+                    return {
+                        "opted_out": True,
+                        "scope": "account",
+                        "match_by": "company_id",
+                        "entry_id": r["entry_id"],
+                        "company_id": r["company_id"],
+                        "prospect_id": r["prospect_id"],
+                        "cross_session": not same_session,
+                    }
+        return None
+
+    def record_outbound_contact(
+        self,
+        *,
+        session_id: str,
+        company_id: str,
+        prospect_id: str,
+        action_type: str,
+        sent_at_utc: str | None = None,
+        recipient_handle: str | None = None,
+        channel: str | None = None,
+        source: str = "outbox_dispatcher",
+    ) -> dict[str, Any]:
+        """Record a verified completed outbound send for tamper-resistant cadence checks."""
+        ts = sent_at_utc or _utc_now_iso()
+        clean_handle = (
+            recipient_handle.strip().lower()
+            if isinstance(recipient_handle, str) and recipient_handle.strip()
+            else None
+        )
+        return self.write_prospect_memory(
+            session_id=session_id,
+            company_id=company_id,
+            prospect_id=prospect_id,
+            fact_key="outbound_contact",
+            value={
+                "action_type": action_type,
+                "sent_at_utc": ts,
+                "recipient_handle": clean_handle,
+                "channel": channel,
+                "complete": True,
+            },
+            source=source,
+            ts_utc=ts,
+        )
+
+    def mark_cadence_history_incomplete(
+        self,
+        *,
+        session_id: str,
+        company_id: str,
+        prospect_id: str,
+        reason: str,
+        recipient_handle: str | None = None,
+        source: str = "cadence_sync",
+    ) -> dict[str, Any]:
+        """Mark a contact's outbound cadence history incomplete so policy fails closed."""
+        clean_handle = (
+            recipient_handle.strip().lower()
+            if isinstance(recipient_handle, str) and recipient_handle.strip()
+            else None
+        )
+        return self.write_prospect_memory(
+            session_id=session_id,
+            company_id=company_id,
+            prospect_id=prospect_id,
+            fact_key="cadence_history_status",
+            value={
+                "complete": False,
+                "reason": self._scrub_str(reason),
+                "recipient_handle": clean_handle,
+            },
+            source=source,
+        )
+
+    def verify_cadence_evidence(
+        self,
+        session_id: str,
+        *,
+        prospect_id: str | None = None,
+        recipient_handle: str | None = None,
+        min_days: float = 3.0,
+        now_utc: str | None = None,
+        require_prior_contact: bool = False,
+        outbound_action_types: Sequence[str] = (),
+    ) -> dict[str, Any]:
+        """Deterministically evaluate outbound cadence from persisted SQLite records only."""
+        norm_prospect = prospect_id.strip() if isinstance(prospect_id, str) and prospect_id.strip() else None
+        norm_handle = (
+            recipient_handle.strip().lower()
+            if isinstance(recipient_handle, str) and recipient_handle.strip()
+            else None
+        )
+        if norm_prospect is None and norm_handle is None:
+            return {
+                "allowed": False,
+                "code": "cadence_evidence_incomplete",
+                "reason": "Cadence cannot be verified without a concrete prospect_id or recipient_handle.",
+            }
+
+        def _parse_ts(raw: Any) -> datetime | None:
+            if not isinstance(raw, str) or not raw.strip():
+                return None
+            try:
+                norm = raw.strip()
+                if norm.endswith("Z"):
+                    norm = norm[:-1] + "+00:00"
+                dt = datetime.fromisoformat(norm)
+                return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+            except Exception:
+                return None
+
+        now_dt = _parse_ts(now_utc) or datetime.now(timezone.utc)
+        outbound_set = set(outbound_action_types)
+
+        with self._connect() as conn:
+            # 1. Fail closed if cadence history is flagged incomplete for this contact
+            status_rows = conn.execute(
+                """
+                SELECT session_id, prospect_id, value_json FROM prospect_memory
+                WHERE fact_key = 'cadence_history_status' AND status = 'active'
+                """
+            ).fetchall()
+            for sr in status_rows:
+                try:
+                    sval = json.loads(sr["value_json"])
+                except Exception:
+                    return {
+                        "allowed": False,
+                        "code": "cadence_evidence_incomplete",
+                        "reason": "Corrupt cadence_history_status record; failing closed.",
+                    }
+                sr_handle = (
+                    str(sval.get("recipient_handle")).strip().lower()
+                    if sval.get("recipient_handle")
+                    else None
+                )
+                matches = (sr["session_id"] == session_id and norm_prospect and sr["prospect_id"] == norm_prospect) or (
+                    norm_handle is not None and sr_handle == norm_handle
+                )
+                if matches and not bool(sval.get("complete", False)):
+                    return {
+                        "allowed": False,
+                        "code": "cadence_evidence_incomplete",
+                        "reason": f"Outbound history marked incomplete: {sval.get('reason') or 'unverified'}.",
+                    }
+
+            # 2. Scan outbox_actions for ambiguous in-flight / needs_reconciliation or completed outbound sends
+            if outbound_set:
+                outbox_rows = conn.execute("SELECT * FROM outbox_actions").fetchall()
+                prior_timestamps: list[datetime] = []
+                for ob in outbox_rows:
+                    if ob["action_type"] not in outbound_set:
+                        continue
+                    try:
+                        opay = json.loads(ob["payload_json"])
+                    except Exception:
+                        return {
+                            "allowed": False,
+                            "code": "cadence_evidence_incomplete",
+                            "reason": f"Malformed payload_json on outbox action {ob['outbox_id']!r}; failing closed.",
+                        }
+                    if not isinstance(opay, dict):
+                        return {
+                            "allowed": False,
+                            "code": "cadence_evidence_incomplete",
+                            "reason": f"Non-object payload_json on outbox action {ob['outbox_id']!r}; failing closed.",
+                        }
+                    ob_prospect = str(opay.get("prospect_id")).strip() if opay.get("prospect_id") else None
+                    raw_h = opay.get("recipient_handle") or opay.get("to")
+                    ob_handle = str(raw_h).strip().lower() if isinstance(raw_h, str) and raw_h.strip() else None
+                    matches = (ob["session_id"] == session_id and norm_prospect and ob_prospect == norm_prospect) or (
+                        norm_handle is not None and ob_handle == norm_handle
+                    )
+                    if not matches:
+                        continue
+                    if ob["status"] in {"dispatching", "needs_reconciliation"}:
+                        return {
+                            "allowed": False,
+                            "code": "cadence_evidence_incomplete",
+                            "reason": f"Ambiguous outbound action {ob['outbox_id']!r} ({ob['status']}); failing closed.",
+                        }
+                    if ob["status"] == "completed":
+                        dt = _parse_ts(ob["completed_at"])
+                        if dt is None:
+                            return {
+                                "allowed": False,
+                                "code": "cadence_evidence_incomplete",
+                                "reason": f"Completed outbound action {ob['outbox_id']!r} lacks valid completed_at timestamp.",
+                            }
+                        prior_timestamps.append(dt)
+            else:
+                prior_timestamps = []
+
+            # 3. Also inspect prospect_memory outbound_contact logs
+            oc_rows = conn.execute(
+                """
+                SELECT session_id, prospect_id, value_json, ts_utc FROM prospect_memory
+                WHERE fact_key = 'outbound_contact' AND status = 'active'
+                """
+            ).fetchall()
+            for ocr in oc_rows:
+                try:
+                    oval = json.loads(ocr["value_json"])
+                except Exception:
+                    return {
+                        "allowed": False,
+                        "code": "cadence_evidence_incomplete",
+                        "reason": "Corrupt outbound_contact record; failing closed.",
+                    }
+                oc_handle = (
+                    str(oval.get("recipient_handle")).strip().lower()
+                    if oval.get("recipient_handle")
+                    else None
+                )
+                matches = (ocr["session_id"] == session_id and norm_prospect and ocr["prospect_id"] == norm_prospect) or (
+                    norm_handle is not None and oc_handle == norm_handle
+                )
+                if not matches:
+                    continue
+                if oval.get("complete") is False:
+                    return {
+                        "allowed": False,
+                        "code": "cadence_evidence_incomplete",
+                        "reason": "Incomplete outbound_contact history record.",
+                    }
+                dt = _parse_ts(oval.get("sent_at_utc") or ocr["ts_utc"])
+                if dt is None:
+                    return {
+                        "allowed": False,
+                        "code": "cadence_evidence_incomplete",
+                        "reason": "Outbound_contact record lacks valid sent_at_utc timestamp.",
+                    }
+                prior_timestamps.append(dt)
+
+        if not prior_timestamps:
+            if require_prior_contact:
+                return {
+                    "allowed": False,
+                    "code": "cadence_followup_without_initial_contact",
+                    "reason": "Follow-up blocked: no verified prior outbound contact exists.",
+                }
+            return {
+                "allowed": True,
+                "code": "cadence_first_contact_allowed",
+                "reason": "No prior outbound contact exists and history is complete; first contact allowed.",
+                "prior_outbound_count": 0,
+                "elapsed_days": None,
+            }
+
+        latest_ts = max(prior_timestamps)
+        elapsed_days = (now_dt - latest_ts).total_seconds() / 86400.0
+        if elapsed_days < min_days:
+            return {
+                "allowed": False,
+                "code": "cadence_limit_violated",
+                "reason": (
+                    f"Outbound blocked by cadence limit: latest contact was {elapsed_days:.2f} days ago "
+                    f"(minimum cadence is {min_days} days)."
+                ),
+                "prior_outbound_count": len(prior_timestamps),
+                "elapsed_days": elapsed_days,
+            }
+        return {
+            "allowed": True,
+            "code": "cadence_verified_ok",
+            "reason": f"Verified outbound cadence ({elapsed_days:.2f} >= {min_days} days).",
+            "prior_outbound_count": len(prior_timestamps),
+            "elapsed_days": elapsed_days,
+        }
 
     def list_prospect_memory(
         self,
@@ -644,15 +1038,16 @@ class OperatorMemoryStore:
     # 4. Business Memory (Registry Snapshot Sync & Versioning)
     # -----------------------------------------------------------------------
 
-    def sync_business_memory(
+    def _sync_business_memory_tx(
         self,
+        conn: sqlite3.Connection,
         bundle: RegistryBundle,
         *,
         session_id: str | None = None,
         source: str = "registry_loader",
         ts_utc: str | None = None,
     ) -> dict[str, Any]:
-        """Persist current validated RegistryBundle as the active business snapshot."""
+        """Persist validated RegistryBundle inside caller-owned transaction (no nested connect)."""
         now = ts_utc or _utc_now_iso()
         compiled = {
             "owner": bundle.owner.model_dump(mode="json"),
@@ -667,79 +1062,95 @@ class OperatorMemoryStore:
             },
         }
         compiled_json = self._sanitize_json_str(compiled)
-        prod_vers_json = json.dumps(bundle.version_info.product_versions, sort_keys=True)
-        agent_vers_json = json.dumps(bundle.version_info.agent_versions, sort_keys=True)
+        prod_vers_json = json.dumps(dict(bundle.version_info.product_versions), sort_keys=True)
+        agent_vers_json = json.dumps(dict(bundle.version_info.agent_versions), sort_keys=True)
         bundle_hash = bundle.version_info.bundle_hash
 
-        with self._connect(immediate=True) as conn:
-            existing_same = conn.execute(
-                "SELECT * FROM business_memory WHERE bundle_hash = ?",
-                (bundle_hash,),
-            ).fetchone()
-            if existing_same is not None:
-                # Ensure this hash is marked active if reactivated; keep snapshot_id intact.
-                if existing_same["status"] != "active":
-                    prev_actives = conn.execute(
-                        "SELECT snapshot_id FROM business_memory WHERE status = 'active'"
-                    ).fetchall()
-                    for prev in prev_actives:
-                        conn.execute(
-                            "UPDATE business_memory SET status = 'superseded', superseded_by = ? WHERE snapshot_id = ?",
-                            (existing_same["snapshot_id"], prev["snapshot_id"]),
-                        )
+        existing_same = conn.execute(
+            "SELECT * FROM business_memory WHERE bundle_hash = ?",
+            (bundle_hash,),
+        ).fetchone()
+        if existing_same is not None:
+            if existing_same["status"] != "active":
+                prev_actives = conn.execute(
+                    "SELECT snapshot_id FROM business_memory WHERE status = 'active'"
+                ).fetchall()
+                for prev in prev_actives:
                     conn.execute(
-                        "UPDATE business_memory SET status = 'active', superseded_by = NULL WHERE snapshot_id = ?",
-                        (existing_same["snapshot_id"],),
+                        "UPDATE business_memory SET status = 'superseded', superseded_by = ? WHERE snapshot_id = ?",
+                        (existing_same["snapshot_id"], prev["snapshot_id"]),
                     )
-                    existing_same = conn.execute(
-                        "SELECT * FROM business_memory WHERE snapshot_id = ?",
-                        (existing_same["snapshot_id"],),
-                    ).fetchone()
-                    assert existing_same is not None
-                return self._row_to_business_dict(existing_same)
-
-            snapshot_id = _new_id("bm")
-            prev_active = conn.execute(
-                "SELECT snapshot_id FROM business_memory WHERE status = 'active'"
-            ).fetchall()
-            conn.execute(
-                """
-                INSERT INTO business_memory (
-                    snapshot_id, bundle_hash, owner_version,
-                    product_versions_json, agent_versions_json, compiled_json,
-                    status, source, ts_utc, superseded_by
-                ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, NULL)
-                """,
-                (
-                    snapshot_id,
-                    bundle_hash,
-                    bundle.version_info.owner_version,
-                    prod_vers_json,
-                    agent_vers_json,
-                    compiled_json,
-                    source,
-                    now,
-                ),
-            )
-            for prev in prev_active:
                 conn.execute(
-                    "UPDATE business_memory SET status = 'superseded', superseded_by = ? WHERE snapshot_id = ?",
-                    (snapshot_id, prev["snapshot_id"]),
+                    "UPDATE business_memory SET status = 'active', superseded_by = NULL WHERE snapshot_id = ?",
+                    (existing_same["snapshot_id"],),
                 )
-            if session_id is not None:
-                self._append_ledger_tx(
-                    conn,
-                    session_id=session_id,
-                    scope="business",
-                    event_type="business.registry_synced",
-                    entity_ref=snapshot_id,
-                    payload={"bundle_hash": bundle_hash, "owner_version": bundle.version_info.owner_version},
-                    source=source,
-                    ts_utc=now,
-                )
-            row = conn.execute("SELECT * FROM business_memory WHERE snapshot_id = ?", (snapshot_id,)).fetchone()
-            assert row is not None
-            return self._row_to_business_dict(row)
+                existing_same = conn.execute(
+                    "SELECT * FROM business_memory WHERE snapshot_id = ?",
+                    (existing_same["snapshot_id"],),
+                ).fetchone()
+                assert existing_same is not None
+            return self._row_to_business_dict(existing_same)
+
+        snapshot_id = _new_id("bm")
+        prev_active = conn.execute(
+            "SELECT snapshot_id FROM business_memory WHERE status = 'active'"
+        ).fetchall()
+        conn.execute(
+            """
+            INSERT INTO business_memory (
+                snapshot_id, bundle_hash, owner_version,
+                product_versions_json, agent_versions_json, compiled_json,
+                status, source, ts_utc, superseded_by
+            ) VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?, NULL)
+            """,
+            (
+                snapshot_id,
+                bundle_hash,
+                bundle.version_info.owner_version,
+                prod_vers_json,
+                agent_vers_json,
+                compiled_json,
+                source,
+                now,
+            ),
+        )
+        for prev in prev_active:
+            conn.execute(
+                "UPDATE business_memory SET status = 'superseded', superseded_by = ? WHERE snapshot_id = ?",
+                (snapshot_id, prev["snapshot_id"]),
+            )
+        if session_id is not None:
+            self._append_ledger_tx(
+                conn,
+                session_id=session_id,
+                scope="business",
+                event_type="business.registry_synced",
+                entity_ref=snapshot_id,
+                payload={"bundle_hash": bundle_hash, "owner_version": bundle.version_info.owner_version},
+                source=source,
+                ts_utc=now,
+            )
+        row = conn.execute("SELECT * FROM business_memory WHERE snapshot_id = ?", (snapshot_id,)).fetchone()
+        assert row is not None
+        return self._row_to_business_dict(row)
+
+    def sync_business_memory(
+        self,
+        bundle: RegistryBundle,
+        *,
+        session_id: str | None = None,
+        source: str = "registry_loader",
+        ts_utc: str | None = None,
+    ) -> dict[str, Any]:
+        """Persist current validated RegistryBundle as the active business snapshot."""
+        with self._connect(immediate=True) as conn:
+            return self._sync_business_memory_tx(
+                conn,
+                bundle,
+                session_id=session_id,
+                source=source,
+                ts_utc=ts_utc,
+            )
 
     def get_active_business_memory(self) -> dict[str, Any] | None:
         with self._connect() as conn:
@@ -1462,6 +1873,90 @@ class OperatorMemoryStore:
     # 8. Outbox Recovery, Reconciliation & Kill-Switch-Enforced Dispatch
     # -----------------------------------------------------------------------
 
+    def _recover_after_restart_tx(
+        self,
+        conn: sqlite3.Connection,
+        session_id: str,
+        *,
+        source: str = "recovery",
+        now: str | None = None,
+    ) -> dict[str, Any]:
+        """Reconcile interrupted 'dispatching' rows safely inside caller-owned transaction."""
+        ts = now or _utc_now_iso()
+        reconciled_ids: list[str] = []
+
+        stuck = conn.execute(
+            "SELECT * FROM outbox_actions WHERE session_id = ? AND status = 'dispatching'",
+            (session_id,),
+        ).fetchall()
+        for row in stuck:
+            conn.execute(
+                """
+                UPDATE outbox_actions
+                SET status = 'needs_reconciliation', updated_at = ?,
+                    last_error = COALESCE(last_error, 'interrupted mid-dispatch before completion')
+                WHERE outbox_id = ?
+                """,
+                (ts, row["outbox_id"]),
+            )
+            reconciled_ids.append(row["outbox_id"])
+            self._append_ledger_tx(
+                conn,
+                session_id=session_id,
+                scope="work",
+                event_type="outbox.needs_reconciliation",
+                entity_ref=row["outbox_id"],
+                payload={
+                    "idempotency_key": row["idempotency_key"],
+                    "action_type": row["action_type"],
+                    "task_id": row["task_id"],
+                },
+                source=source,
+                ts_utc=ts,
+            )
+
+        incomplete_tasks = [
+            self._row_to_task_dict(r)
+            for r in conn.execute(
+                """
+                SELECT * FROM task_checkpoints
+                WHERE session_id = ? AND status IN ('pending', 'in_progress', 'waiting_approval')
+                ORDER BY created_at ASC, rowid ASC
+                """,
+                (session_id,),
+            ).fetchall()
+        ]
+        pending_outbox = [
+            self._row_to_outbox_dict(r)
+            for r in conn.execute(
+                """
+                SELECT * FROM outbox_actions
+                WHERE session_id = ? AND status = 'pending'
+                ORDER BY created_at ASC, rowid ASC
+                """,
+                (session_id,),
+            ).fetchall()
+        ]
+        needs_recon = [
+            self._row_to_outbox_dict(r)
+            for r in conn.execute(
+                """
+                SELECT * FROM outbox_actions
+                WHERE session_id = ? AND status = 'needs_reconciliation'
+                ORDER BY created_at ASC, rowid ASC
+                """,
+                (session_id,),
+            ).fetchall()
+        ]
+
+        return {
+            "session_id": session_id,
+            "newly_flagged_reconciliation": reconciled_ids,
+            "needs_reconciliation_actions": needs_recon,
+            "pending_outbox_actions": pending_outbox,
+            "incomplete_tasks": incomplete_tasks,
+        }
+
     def recover_after_restart(
         self,
         session_id: str,
@@ -1471,80 +1966,85 @@ class OperatorMemoryStore:
     ) -> dict[str, Any]:
         """Reconcile interrupted 'dispatching' rows safely without blind retries and surface pending work."""
         now = ts_utc or _utc_now_iso()
-        reconciled_ids: list[str] = []
-
         with self._connect(immediate=True) as conn:
-            stuck = conn.execute(
-                "SELECT * FROM outbox_actions WHERE session_id = ? AND status = 'dispatching'",
-                (session_id,),
-            ).fetchall()
-            for row in stuck:
-                conn.execute(
-                    """
-                    UPDATE outbox_actions
-                    SET status = 'needs_reconciliation', updated_at = ?,
-                        last_error = COALESCE(last_error, 'interrupted mid-dispatch before completion')
-                    WHERE outbox_id = ?
-                    """,
-                    (now, row["outbox_id"]),
-                )
-                reconciled_ids.append(row["outbox_id"])
-                self._append_ledger_tx(
-                    conn,
-                    session_id=session_id,
-                    scope="work",
-                    event_type="outbox.needs_reconciliation",
-                    entity_ref=row["outbox_id"],
-                    payload={
-                        "idempotency_key": row["idempotency_key"],
-                        "action_type": row["action_type"],
-                        "task_id": row["task_id"],
-                    },
-                    source=source,
-                    ts_utc=now,
-                )
+            return self._recover_after_restart_tx(
+                conn,
+                session_id,
+                source=source,
+                now=now,
+            )
 
-            incomplete_tasks = [
-                self._row_to_task_dict(r)
-                for r in conn.execute(
-                    """
-                    SELECT * FROM task_checkpoints
-                    WHERE session_id = ? AND status IN ('pending', 'in_progress', 'waiting_approval')
-                    ORDER BY created_at ASC, rowid ASC
-                    """,
-                    (session_id,),
-                ).fetchall()
-            ]
-            pending_outbox = [
-                self._row_to_outbox_dict(r)
-                for r in conn.execute(
-                    """
-                    SELECT * FROM outbox_actions
-                    WHERE session_id = ? AND status = 'pending'
-                    ORDER BY created_at ASC, rowid ASC
-                    """,
-                    (session_id,),
-                ).fetchall()
-            ]
-            needs_recon = [
-                self._row_to_outbox_dict(r)
-                for r in conn.execute(
-                    """
-                    SELECT * FROM outbox_actions
-                    WHERE session_id = ? AND status = 'needs_reconciliation'
-                    ORDER BY created_at ASC, rowid ASC
-                    """,
-                    (session_id,),
-                ).fetchall()
-            ]
+    def _reconcile_outbox_action_tx(
+        self,
+        conn: sqlite3.Connection,
+        outbox_id: str,
+        *,
+        decision: str,
+        result: Mapping[str, Any] | None = None,
+        error: str | None = None,
+        downstream_idempotent: bool = False,
+        verified_not_executed: bool = False,
+        step_name: str | None = None,
+        source: str = "reconciliation",
+        now: str | None = None,
+        secrets: Sequence[str] = (),
+    ) -> dict[str, Any]:
+        """Resolve an interrupted 'needs_reconciliation' outbox item inside caller-owned tx."""
+        if decision not in {"mark_completed", "requeue_retry", "mark_failed"}:
+            raise ValueError(f"Unsupported reconciliation decision: {decision!r}")
+        ts = now or _utc_now_iso()
 
-        return {
-            "session_id": session_id,
-            "newly_flagged_reconciliation": reconciled_ids,
-            "needs_reconciliation_actions": needs_recon,
-            "pending_outbox_actions": pending_outbox,
-            "incomplete_tasks": incomplete_tasks,
-        }
+        row = conn.execute("SELECT * FROM outbox_actions WHERE outbox_id = ?", (outbox_id,)).fetchone()
+        if row is None:
+            raise MemoryNotFoundError(f"Unknown outbox_id: {outbox_id!r}")
+        if row["status"] not in {"needs_reconciliation", "dispatching"}:
+            raise OutboxReconciliationError(
+                f"Outbox {outbox_id!r} has status {row['status']!r}, not needing reconciliation."
+            )
+
+        if decision == "requeue_retry":
+            if not (downstream_idempotent or verified_not_executed):
+                raise UnsafeRetryError(
+                    f"Refusing blind retry for {outbox_id!r}: downstream_idempotent or verified_not_executed must be True."
+                )
+            conn.execute(
+                "UPDATE outbox_actions SET status = 'pending', updated_at = ? WHERE outbox_id = ?",
+                (ts, outbox_id),
+            )
+        elif decision == "mark_completed":
+            res_json = self._sanitize_json_str(dict(result or {"reconciled": True}), secrets=secrets)
+            conn.execute(
+                """
+                UPDATE outbox_actions
+                SET status = 'completed', result_json = ?, last_error = NULL,
+                    updated_at = ?, completed_at = ?
+                WHERE outbox_id = ?
+                """,
+                (res_json, ts, ts, outbox_id),
+            )
+            if step_name and row["task_id"] is not None:
+                self._record_completed_step_tx(conn, row["task_id"], step_name, ts)
+        else:
+            clean_err = self._scrub_str(error or "reconciled as failed", secrets=secrets)
+            conn.execute(
+                "UPDATE outbox_actions SET status = 'failed', last_error = ?, updated_at = ? WHERE outbox_id = ?",
+                (clean_err, ts, outbox_id),
+            )
+
+        self._append_ledger_tx(
+            conn,
+            session_id=row["session_id"],
+            scope="work",
+            event_type=f"outbox.reconciled.{decision}",
+            entity_ref=outbox_id,
+            payload={"decision": decision, "step_name": step_name},
+            source=source,
+            ts_utc=ts,
+            secrets=secrets,
+        )
+        updated = conn.execute("SELECT * FROM outbox_actions WHERE outbox_id = ?", (outbox_id,)).fetchone()
+        assert updated is not None
+        return self._row_to_outbox_dict(updated)
 
     def reconcile_outbox_action(
         self,
@@ -1561,62 +2061,21 @@ class OperatorMemoryStore:
         secrets: Sequence[str] = (),
     ) -> dict[str, Any]:
         """Explicitly resolve an interrupted 'needs_reconciliation' outbox item."""
-        if decision not in {"mark_completed", "requeue_retry", "mark_failed"}:
-            raise ValueError(f"Unsupported reconciliation decision: {decision!r}")
         now = ts_utc or _utc_now_iso()
-
         with self._connect(immediate=True) as conn:
-            row = conn.execute("SELECT * FROM outbox_actions WHERE outbox_id = ?", (outbox_id,)).fetchone()
-            if row is None:
-                raise MemoryNotFoundError(f"Unknown outbox_id: {outbox_id!r}")
-            if row["status"] not in {"needs_reconciliation", "dispatching"}:
-                raise OutboxReconciliationError(
-                    f"Outbox {outbox_id!r} has status {row['status']!r}, not needing reconciliation."
-                )
-
-            if decision == "requeue_retry":
-                if not (downstream_idempotent or verified_not_executed):
-                    raise UnsafeRetryError(
-                        f"Refusing blind retry for {outbox_id!r}: downstream_idempotent or verified_not_executed must be True."
-                    )
-                conn.execute(
-                    "UPDATE outbox_actions SET status = 'pending', updated_at = ? WHERE outbox_id = ?",
-                    (now, outbox_id),
-                )
-            elif decision == "mark_completed":
-                res_json = self._sanitize_json_str(dict(result or {"reconciled": True}), secrets=secrets)
-                conn.execute(
-                    """
-                    UPDATE outbox_actions
-                    SET status = 'completed', result_json = ?, last_error = NULL,
-                        updated_at = ?, completed_at = ?
-                    WHERE outbox_id = ?
-                    """,
-                    (res_json, now, now, outbox_id),
-                )
-                if step_name and row["task_id"] is not None:
-                    self._record_completed_step_tx(conn, row["task_id"], step_name, now)
-            else:
-                clean_err = self._scrub_str(error or "reconciled as failed", secrets=secrets)
-                conn.execute(
-                    "UPDATE outbox_actions SET status = 'failed', last_error = ?, updated_at = ? WHERE outbox_id = ?",
-                    (clean_err, now, outbox_id),
-                )
-
-            self._append_ledger_tx(
+            return self._reconcile_outbox_action_tx(
                 conn,
-                session_id=row["session_id"],
-                scope="work",
-                event_type=f"outbox.reconciled.{decision}",
-                entity_ref=outbox_id,
-                payload={"decision": decision, "step_name": step_name},
+                outbox_id,
+                decision=decision,
+                result=result,
+                error=error,
+                downstream_idempotent=downstream_idempotent,
+                verified_not_executed=verified_not_executed,
+                step_name=step_name,
                 source=source,
-                ts_utc=now,
+                now=now,
                 secrets=secrets,
             )
-            updated = conn.execute("SELECT * FROM outbox_actions WHERE outbox_id = ?", (outbox_id,)).fetchone()
-            assert updated is not None
-            return self._row_to_outbox_dict(updated)
 
     def _claim_outbox_for_dispatch(
         self,
@@ -1758,10 +2217,12 @@ class OperatorMemoryStore:
 
 
 OutboxExecutor = Callable[[dict[str, Any]], Mapping[str, Any] | Awaitable[Mapping[str, Any]]]
+PreDispatchGuard = Callable[[dict[str, Any], str], Any]
+PostDispatchHook = Callable[[dict[str, Any], str], Any]
 
 
 class OutboxDispatcher:
-    """Executes staged ``outbox_actions`` once per idempotency_key, honoring the kill switch."""
+    """Executes staged ``outbox_actions`` once per idempotency_key, honoring kill switch & policy."""
 
     def __init__(
         self,
@@ -1769,10 +2230,28 @@ class OutboxDispatcher:
         memory_store: OperatorMemoryStore,
         operator_store: OperatorStore,
         runtime_registry: RuntimeStateRegistry | None = None,
+        pre_dispatch_guard: PreDispatchGuard | None = None,
+        post_dispatch_hook: PostDispatchHook | None = None,
     ) -> None:
         self.memory_store = memory_store
         self.operator_store = operator_store
         self.runtime_registry = runtime_registry
+        self.pre_dispatch_guard = pre_dispatch_guard
+        self.post_dispatch_hook = post_dispatch_hook
+
+    async def _run_pre_guard(self, action_row: dict[str, Any], stage: str) -> None:
+        if self.pre_dispatch_guard is None:
+            return
+        outcome = self.pre_dispatch_guard(action_row, stage)
+        if inspect.isawaitable(outcome):
+            await outcome
+
+    async def _run_post_hook(self, action_row: dict[str, Any], outcome: str) -> None:
+        if self.post_dispatch_hook is None:
+            return
+        res = self.post_dispatch_hook(action_row, outcome)
+        if inspect.isawaitable(res):
+            await res
 
     def _assert_kill_switch_clear(self, session_id: str, action_label: str) -> None:
         if self.runtime_registry is not None and self.runtime_registry.is_stopped(session_id):
@@ -1810,7 +2289,7 @@ class OutboxDispatcher:
         source: str = "outbox_dispatcher",
         secrets: Sequence[str] = (),
     ) -> dict[str, Any]:
-        """Dispatch a single staged outbox item safely after kill-switch and status verification."""
+        """Dispatch a single staged outbox item safely after kill-switch, policy & status verification."""
         existing = self.memory_store.get_outbox_action(outbox_id)
         if existing is None:
             raise MemoryNotFoundError(f"Unknown outbox_id: {outbox_id!r}")
@@ -1825,6 +2304,7 @@ class OutboxDispatcher:
 
         session_id = existing["session_id"]
         self._assert_kill_switch_clear(session_id, existing["action_type"])
+        await self._run_pre_guard(existing, "pre_claim")
 
         now = _utc_now_iso()
         claim_outcome, claimed = self.memory_store._claim_outbox_for_dispatch(
@@ -1839,8 +2319,20 @@ class OutboxDispatcher:
                 f"Outbox {outbox_id!r} cannot be dispatched in status {claim_outcome!r}."
             )
 
-        # Re-check kill switch immediately prior to running external side effect.
-        self._assert_kill_switch_clear(session_id, claimed["action_type"])
+        # Re-check kill switch, opt-out, and bind single-use approval immediately prior to external side effect.
+        try:
+            self._assert_kill_switch_clear(session_id, claimed["action_type"])
+            await self._run_pre_guard(claimed, "pre_execute")
+        except BaseException as exc:
+            # Executor has not run; cleanly fail outbox claim instead of leaving 'dispatching'.
+            self.memory_store._finalize_outbox_failure(
+                outbox_id,
+                error=str(exc),
+                source=source,
+                now=_utc_now_iso(),
+                secrets=secrets,
+            )
+            raise
 
         try:
             raw_res = executor(claimed)
@@ -1873,4 +2365,5 @@ class OutboxDispatcher:
             now=_utc_now_iso(),
             secrets=secrets,
         )
+        await self._run_post_hook(completed, "completed")
         return {**completed, "executed_now": True, "skipped_duplicate": False}

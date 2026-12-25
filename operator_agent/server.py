@@ -47,7 +47,12 @@ from operator_agent.contract_core import (
     OperatorContractAdapter,
     OperatorContractCore,
 )
+from operator_agent.approvals import ApprovalManager, BusinessConfigManager
 from operator_agent.logging_setup import configure_logging
+from operator_agent.memory import OperatorMemoryStore, OutboxDispatcher
+from operator_agent.owner_auth import OwnerAuthenticator
+from operator_agent.policy import PolicyEngine, build_policy_protected_dispatcher
+from operator_agent.registries import RegistryLoader
 from operator_agent.relay import RelayItemHandler, RelayWorker
 from operator_agent.runtime_state import RuntimeStateRegistry
 from operator_agent.store import OperatorStore
@@ -74,7 +79,7 @@ _TOOL_DESCRIPTIONS: dict[str, str] = {
 
 @dataclass
 class OperatorRuntime:
-    """Wired Phase 2B runtime bundle sharing a single secret provider."""
+    """Wired runtime bundle sharing a single secret provider (Phase 2B + Phase 3-5)."""
 
     config: OperatorConfig
     runtime_registry: RuntimeStateRegistry
@@ -84,9 +89,17 @@ class OperatorRuntime:
     contract_core: OperatorContractCore
     logger: logging.Logger
     relay_worker: RelayWorker | None = None
+    memory_store: OperatorMemoryStore | None = None
+    registry_loader: RegistryLoader | None = None
+    owner_authenticator: OwnerAuthenticator | None = None
+    business_config: BusinessConfigManager | None = None
+    approval_manager: ApprovalManager | None = None
+    policy_engine: PolicyEngine | None = None
+    outbox_dispatcher: OutboxDispatcher | None = None
 
     @property
     def secret_provider(self) -> Callable[[], tuple[str, ...]]:
+        """Expose strictly runtime session credentials (never owner/delegate signing secrets)."""
         return self.runtime_registry.all_secret_values
 
 
@@ -101,15 +114,20 @@ def create_operator_runtime(
     adapter: OperatorContractAdapter | None = None,
     runtime_registry: RuntimeStateRegistry | None = None,
     relay_worker: RelayWorker | None = None,
+    owner_authenticator: OwnerAuthenticator | None = None,
+    registries_dir: Path | str | None = None,
+    schemas_dir: Path | str | None = None,
 ) -> OperatorRuntime:
-    """Wire all persistence, logging, tracing, and World MCP components with shared secret scrubbing.
+    """Wire persistence, logging, tracing, World MCP, and Phase 5 policy/approval components.
 
     Note: ``deliver`` runs strictly as durable inbox persistence (``on_deliver=None``)
     and never executes non-idempotent World writes inline.
     """
     cfg = config or load_config(project_root=project_root)
     registry = runtime_registry or RuntimeStateRegistry()
+    resolved_auth = owner_authenticator or OwnerAuthenticator.from_env()
     provider = registry.all_secret_values
+    owner_scrubber = resolved_auth.make_scrubber()
 
     resolved_log = Path(log_file) if log_file is not None else (cfg.log_dir / "operator.jsonl")
     resolved_db = Path(db_path) if db_path is not None else (cfg.data_dir / "operator.sqlite3")
@@ -119,9 +137,10 @@ def create_operator_runtime(
         level=cfg.log_level,
         log_file=resolved_log,
         secret_provider=provider,
+        text_scrubber=owner_scrubber,
     )
-    store = OperatorStore(resolved_db, secret_provider=provider)
-    tracer = JsonlTracer(resolved_trace, secret_provider=provider)
+    store = OperatorStore(resolved_db, secret_provider=provider, text_scrubber=owner_scrubber)
+    tracer = JsonlTracer(resolved_trace, secret_provider=provider, text_scrubber=owner_scrubber)
     world_mcp = WorldMcpClient(
         store=store,
         runtime_registry=registry,
@@ -137,6 +156,41 @@ def create_operator_runtime(
         tracer=tracer,
         on_deliver=None,  # Deliver enqueues durably only; worker handles side effects asynchronously.
     )
+
+    memory_store = OperatorMemoryStore(
+        resolved_db,
+        secret_provider=provider,
+        text_scrubber=owner_scrubber,
+    )
+    registry_loader = RegistryLoader(
+        registries_dir=registries_dir,
+        schemas_dir=schemas_dir,
+        config=cfg,
+    )
+    business_config = BusinessConfigManager(
+        memory_store=memory_store,
+        registry_loader=registry_loader,
+        authenticator=resolved_auth,
+    )
+    approval_manager = ApprovalManager(
+        memory_store=memory_store,
+        business_config=business_config,
+        authenticator=resolved_auth,
+    )
+    policy_engine = PolicyEngine(
+        business_config=business_config,
+        memory_store=memory_store,
+        approval_manager=approval_manager,
+        operator_store=store,
+        runtime_registry=registry,
+    )
+    outbox_dispatcher = build_policy_protected_dispatcher(
+        memory_store=memory_store,
+        operator_store=store,
+        runtime_registry=registry,
+        policy_engine=policy_engine,
+    )
+
     return OperatorRuntime(
         config=cfg,
         runtime_registry=registry,
@@ -146,6 +200,13 @@ def create_operator_runtime(
         contract_core=contract_core,
         logger=configured_logger,
         relay_worker=relay_worker,
+        memory_store=memory_store,
+        registry_loader=registry_loader,
+        owner_authenticator=resolved_auth,
+        business_config=business_config,
+        approval_manager=approval_manager,
+        policy_engine=policy_engine,
+        outbox_dispatcher=outbox_dispatcher,
     )
 
 

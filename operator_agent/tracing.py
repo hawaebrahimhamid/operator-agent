@@ -10,9 +10,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from operator_agent.config import redact_secrets
+from operator_agent.config import apply_text_scrubber, redact_secrets
 
 SecretProvider = Callable[[], Sequence[str]]
+TextScrubber = Callable[[str], str]
 
 
 def _utc_now_iso() -> str:
@@ -59,9 +60,11 @@ class JsonlTracer:
         trace_path: Path,
         *,
         secret_provider: SecretProvider | None = None,
+        text_scrubber: TextScrubber | None = None,
     ) -> None:
         self.trace_path = trace_path
         self._secret_provider = secret_provider
+        self._text_scrubber = text_scrubber
         self._next_step = self._infer_next_step()
 
     def _active_secrets(self) -> tuple[str, ...]:
@@ -112,7 +115,10 @@ class JsonlTracer:
             reason=reason,
             metadata=dict(metadata or {}),
         )
-        payload = event.to_sanitized_dict(secrets=self._active_secrets())
+        payload = apply_text_scrubber(
+            event.to_sanitized_dict(secrets=self._active_secrets()),
+            self._text_scrubber,
+        )
         self.trace_path.parent.mkdir(parents=True, exist_ok=True)
         line = json.dumps(payload, ensure_ascii=False, allow_nan=False)
         with self.trace_path.open("a", encoding="utf-8") as handle:

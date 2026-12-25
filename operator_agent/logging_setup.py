@@ -9,17 +9,24 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from operator_agent.config import redact_secrets, redact_text
+from operator_agent.config import apply_text_scrubber, redact_secrets, redact_text
 
 SecretProvider = Callable[[], Sequence[str]]
+TextScrubber = Callable[[str], str]
 
 
 class JsonFormatter(logging.Formatter):
     """Format log records as single-line UTF-8 JSON with redacted secrets."""
 
-    def __init__(self, *, secret_provider: SecretProvider | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        secret_provider: SecretProvider | None = None,
+        text_scrubber: TextScrubber | None = None,
+    ) -> None:
         super().__init__()
         self._secret_provider = secret_provider
+        self._text_scrubber = text_scrubber
 
     def _active_secrets(self) -> tuple[str, ...]:
         if self._secret_provider is None:
@@ -29,6 +36,12 @@ class JsonFormatter(logging.Formatter):
         except Exception:
             return ()
 
+    def _scrub_str(self, value: str, *, secrets: tuple[str, ...]) -> str:
+        cleaned = redact_text(value, secrets=secrets)
+        if self._text_scrubber is not None:
+            cleaned = self._text_scrubber(cleaned)
+        return cleaned
+
     def format(self, record: logging.LogRecord) -> str:
         secrets = self._active_secrets()
         payload: dict[str, Any] = {
@@ -37,13 +50,16 @@ class JsonFormatter(logging.Formatter):
             .replace("+00:00", "Z"),
             "level": record.levelname,
             "logger": record.name,
-            "message": redact_text(record.getMessage(), secrets=secrets),
+            "message": self._scrub_str(record.getMessage(), secrets=secrets),
         }
         extra_fields = getattr(record, "structured", None)
         if isinstance(extra_fields, dict) and extra_fields:
-            payload["fields"] = redact_secrets(extra_fields, secrets=secrets)
+            payload["fields"] = apply_text_scrubber(
+                redact_secrets(extra_fields, secrets=secrets),
+                self._text_scrubber,
+            )
         if record.exc_info:
-            payload["exception"] = redact_text(self.formatException(record.exc_info), secrets=secrets)
+            payload["exception"] = self._scrub_str(self.formatException(record.exc_info), secrets=secrets)
         return json.dumps(payload, ensure_ascii=False, allow_nan=False)
 
 
@@ -53,6 +69,7 @@ def configure_logging(
     logger_name: str = "operator_agent",
     *,
     secret_provider: SecretProvider | None = None,
+    text_scrubber: TextScrubber | None = None,
 ) -> logging.Logger:
     """Create or reconfigure a structured logger without duplicating handlers."""
     target_logger = logging.getLogger(logger_name)
@@ -64,7 +81,7 @@ def configure_logging(
         target_logger.removeHandler(existing)
         existing.close()
 
-    formatter = JsonFormatter(secret_provider=secret_provider)
+    formatter = JsonFormatter(secret_provider=secret_provider, text_scrubber=text_scrubber)
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(formatter)
     target_logger.addHandler(stream_handler)

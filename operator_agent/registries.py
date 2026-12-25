@@ -21,10 +21,11 @@ from pathlib import Path
 import re
 import string
 import threading
-from typing import Any, Literal
+from types import MappingProxyType
+from typing import Annotated, Any, Literal
 
 import jsonschema
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, model_validator
 import yaml
 
 from operator_agent.config import OperatorConfig, load_config
@@ -355,9 +356,7 @@ class AgentRegistryEntry(_StrictModel):
     model_policy: ModelPolicy
     allowed_tools: tuple[str, ...] = Field(min_length=1)
     forbidden_actions: tuple[str, ...] = Field(min_length=1)
-    policy_tiers: dict[str, Literal["act", "act_and_notify", "wait_for_approval", "never"]] = Field(
-        min_length=1
-    )
+    policy_tiers: ImmutablePolicyTiers = Field(min_length=1)
     context_recipe: ContextRecipe
     memory_permissions: MemoryPermissions
     triggers: tuple[str, ...] = Field(min_length=1)
@@ -394,13 +393,50 @@ class AgentRegistryEntry(_StrictModel):
 # ---------------------------------------------------------------------------
 
 
+def _deep_freeze(value: Any) -> Any:
+    """Recursively freeze nested mappings and lists into immutable views."""
+    if isinstance(value, Mapping):
+        return MappingProxyType({str(k): _deep_freeze(v) for k, v in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_deep_freeze(item) for item in value)
+    return value
+
+
+def _deep_thaw(value: Any) -> Any:
+    """Convert frozen nested mappings/tuples back into plain dicts/lists for JSON serialization."""
+    if isinstance(value, Mapping):
+        return {k: _deep_thaw(v) for k, v in value.items()}
+    if isinstance(value, tuple):
+        return [_deep_thaw(item) for item in value]
+    return value
+
+
+ImmutableStrMap = Annotated[
+    Mapping[str, str],
+    AfterValidator(lambda v: MappingProxyType(dict(v))),
+    PlainSerializer(lambda v: dict(v), return_type=dict[str, str], when_used="json"),
+]
+
+ImmutablePolicyTiers = Annotated[
+    Mapping[str, Literal["act", "act_and_notify", "wait_for_approval", "never"]],
+    AfterValidator(lambda v: MappingProxyType(dict(v))),
+    PlainSerializer(lambda v: dict(v), return_type=dict[str, str], when_used="json"),
+]
+
+ImmutableDeepMap = Annotated[
+    Mapping[str, Any],
+    AfterValidator(_deep_freeze),
+    PlainSerializer(_deep_thaw, return_type=dict[str, Any], when_used="json"),
+]
+
+
 class RegistryVersionInfo(_StrictModel):
     """Immutable version manifest and canonical hash across all loaded registries."""
 
-    schema_versions: dict[str, str]
+    schema_versions: ImmutableStrMap
     owner_version: str
-    product_versions: dict[str, str]
-    agent_versions: dict[str, str]
+    product_versions: ImmutableStrMap
+    agent_versions: ImmutableStrMap
     bundle_hash: str
 
 
@@ -419,9 +455,9 @@ class AgentRuntimeContext(_StrictModel):
     product_status: str | None = None
     pricing_quotable: bool = False
     rendered_system_prompt: str
-    shared_facts: dict[str, Any]
+    shared_facts: ImmutableDeepMap
     allowed_tools: tuple[str, ...]
-    policy_tiers: dict[str, str]
+    policy_tiers: ImmutableStrMap
     delivery_channel: DeliveryChannel | None = None
 
 
@@ -431,7 +467,9 @@ class _SafeDict(dict[str, str]):
 
 
 class RegistryBundle:
-    """Validated, versioned in-memory snapshot of Owner, Product, and Agent registries."""
+    """Immutable, validated, versioned snapshot of Owner, Product, and Agent registries."""
+
+    __slots__ = ("_owner", "_products", "_agents", "_version_info", "_frozen")
 
     def __init__(
         self,
@@ -441,10 +479,35 @@ class RegistryBundle:
         agents: Mapping[str, AgentRegistryEntry],
         version_info: RegistryVersionInfo,
     ) -> None:
-        self.owner = owner
-        self.products = dict(products)
-        self.agents = dict(agents)
-        self.version_info = version_info
+        object.__setattr__(self, "_owner", owner)
+        object.__setattr__(self, "_products", MappingProxyType(dict(products)))
+        object.__setattr__(self, "_agents", MappingProxyType(dict(agents)))
+        object.__setattr__(self, "_version_info", version_info)
+        object.__setattr__(self, "_frozen", True)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if getattr(self, "_frozen", False):
+            raise AttributeError("RegistryBundle is immutable.")
+        object.__setattr__(self, name, value)
+
+    def __delattr__(self, name: str) -> None:
+        raise AttributeError("RegistryBundle is immutable.")
+
+    @property
+    def owner(self) -> OwnerRegistryEntry:
+        return self._owner
+
+    @property
+    def products(self) -> Mapping[str, ProductRegistryEntry]:
+        return self._products
+
+    @property
+    def agents(self) -> Mapping[str, AgentRegistryEntry]:
+        return self._agents
+
+    @property
+    def version_info(self) -> RegistryVersionInfo:
+        return self._version_info
 
     def assert_versions(
         self,
@@ -512,6 +575,163 @@ class RegistryBundle:
 
     def list_agents(self) -> list[AgentRegistryEntry]:
         return [self.agents[k] for k in sorted(self.agents.keys())]
+
+    def with_product_pricing(
+        self,
+        product_id: str,
+        *,
+        approval_status: Literal["approved", "pending_owner_confirmation"],
+        approved_price_usd: float | None,
+        pilot_price_usd: float | None,
+        discount_policy: str | None = None,
+        status: Literal["draft", "live", "paused", "retired"] | None = None,
+        new_version: str | None = None,
+        updated_at: str,
+        updated_by: str,
+        change_note: str,
+    ) -> RegistryBundle:
+        """Return a new validated, re-hashed RegistryBundle with updated product pricing."""
+        existing = self.get_product(product_id, allow_draft=True)
+        resolved_version = new_version or _bump_patch_semver(existing.version)
+        if resolved_version == existing.version:
+            raise RegistryVersionError(
+                f"Pricing update for {product_id!r} must advance product version beyond {existing.version}."
+            )
+        new_pricing = ProductPricing.model_validate(
+            {
+                "unit": existing.pricing.unit,
+                "currency": existing.pricing.currency,
+                "approval_status": approval_status,
+                "approved_price_usd": approved_price_usd,
+                "pilot_price_usd": pilot_price_usd,
+                "discount_policy": discount_policy or existing.pricing.discount_policy,
+            }
+        )
+        new_lineage = ProductLineage.model_validate(
+            {
+                "created_at": existing.lineage.created_at,
+                "updated_at": updated_at,
+                "updated_by": updated_by,
+                "change_note": change_note,
+            }
+        )
+        updated_product = existing.model_copy(
+            update={
+                "version": resolved_version,
+                "status": status or existing.status,
+                "pricing": new_pricing,
+                "lineage": new_lineage,
+            }
+        )
+        updated_product = ProductRegistryEntry.model_validate(updated_product.model_dump(mode="json"))
+        new_products = dict(self.products)
+        new_products[product_id] = updated_product
+        return self._rebuild_with(owner=self.owner, products=new_products, agents=self.agents)
+
+    def with_owner_update(
+        self,
+        *,
+        rules: Sequence[OwnerRule] | None = None,
+        authority_limits: AuthorityLimits | None = None,
+        new_version: str | None = None,
+        updated_at: str,
+        updated_by: str,
+        change_note: str,
+    ) -> RegistryBundle:
+        """Return a new validated, re-hashed RegistryBundle with updated owner rules or limits."""
+        resolved_version = new_version or _bump_patch_semver(self.owner.lineage.version)
+        if resolved_version == self.owner.lineage.version:
+            raise RegistryVersionError(
+                f"Owner rule update must advance owner version beyond {self.owner.lineage.version}."
+            )
+        new_lineage = OwnerLineage.model_validate(
+            {
+                "version": resolved_version,
+                "updated_at": updated_at,
+                "updated_by": updated_by,
+                "change_note": change_note,
+            }
+        )
+        updated_owner = self.owner.model_copy(
+            update={
+                "rules": tuple(rules) if rules is not None else self.owner.rules,
+                "authority_limits": authority_limits if authority_limits is not None else self.owner.authority_limits,
+                "lineage": new_lineage,
+            }
+        )
+        updated_owner = OwnerRegistryEntry.model_validate(updated_owner.model_dump(mode="json"))
+        return self._rebuild_with(owner=updated_owner, products=self.products, agents=self.agents)
+
+    def _rebuild_with(
+        self,
+        *,
+        owner: OwnerRegistryEntry,
+        products: Mapping[str, ProductRegistryEntry],
+        agents: Mapping[str, AgentRegistryEntry],
+    ) -> RegistryBundle:
+        bundle_hash = _compute_bundle_hash(owner, products, agents)
+        version_info = RegistryVersionInfo(
+            schema_versions=dict(self.version_info.schema_versions),
+            owner_version=owner.lineage.version,
+            product_versions={pid: products[pid].version for pid in sorted(products)},
+            agent_versions={aid: agents[aid].version for aid in sorted(agents)},
+            bundle_hash=bundle_hash,
+        )
+        return RegistryBundle(
+            owner=owner,
+            products=products,
+            agents=agents,
+            version_info=version_info,
+        )
+
+    @classmethod
+    def from_compiled_dict(
+        cls,
+        compiled: Mapping[str, Any],
+        *,
+        schema_versions: Mapping[str, str] | None = None,
+    ) -> RegistryBundle:
+        """Reconstruct and strictly validate a RegistryBundle from a persisted overlay/snapshot."""
+        owner = OwnerRegistryEntry.model_validate(compiled["owner"])
+        raw_products = compiled.get("products") or {}
+        products = {
+            pid: ProductRegistryEntry.model_validate(pdata)
+            for pid, pdata in sorted(raw_products.items())
+        }
+        raw_agents = compiled.get("agents") or {}
+        agents = {
+            aid: AgentRegistryEntry.model_validate(adata)
+            for aid, adata in sorted(raw_agents.items())
+        }
+        bundle_hash = _compute_bundle_hash(owner, products, agents)
+        version_info = RegistryVersionInfo(
+            schema_versions=dict(
+                schema_versions
+                or {
+                    "owner": owner.schema_version,
+                    "product": "product.v1",
+                    "agent": "agent.v1",
+                }
+            ),
+            owner_version=owner.lineage.version,
+            product_versions={pid: products[pid].version for pid in sorted(products)},
+            agent_versions={aid: agents[aid].version for aid in sorted(agents)},
+            bundle_hash=bundle_hash,
+        )
+        return cls(
+            owner=owner,
+            products=products,
+            agents=agents,
+            version_info=version_info,
+        )
+
+
+def _bump_patch_semver(version: str) -> str:
+    parts = version.split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        raise RegistryVersionError(f"Expected semantic version X.Y.Z, got {version!r}.")
+    major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
+    return f"{major}.{minor}.{patch + 1}"
 
 
 def _load_json_schema(schema_path: Path) -> dict[str, Any]:
@@ -639,6 +859,7 @@ class RegistryLoader:
         product_id: str | None = None,
         allow_draft: bool = False,
         config: OperatorConfig | None = None,
+        bundle: RegistryBundle | None = None,
     ) -> AgentRuntimeContext:
         """Bind current Owner and Product registry entries into an Agent runtime context.
 
@@ -646,7 +867,7 @@ class RegistryLoader:
         injected dynamically from the Product Registry entry, with zero product-specific
         Python branches.
         """
-        bundle = self.current_bundle()
+        bundle = bundle or self.current_bundle()
         owner = bundle.get_owner()
         agent = bundle.get_agent(agent_id)
 

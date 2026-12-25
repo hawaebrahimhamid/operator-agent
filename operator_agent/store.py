@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from operator_agent.config import apply_text_scrubber
 from operator_agent.runtime_state import sanitize_for_persistence
 
 
@@ -55,11 +56,18 @@ class OperatorStore:
         db_path: Path | str,
         *,
         secret_provider: Callable[[], Sequence[str]] | None = None,
+        text_scrubber: Callable[[str], str] | None = None,
     ) -> None:
         self.db_path = Path(db_path)
         self._secret_provider = secret_provider
+        self._text_scrubber = text_scrubber
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
+
+    def _sanitize_value(self, value: Any, *, secrets: Sequence[str] = ()) -> Any:
+        effective = self._effective_secrets(secrets)
+        cleaned = sanitize_for_persistence(value, secrets=effective)
+        return apply_text_scrubber(cleaned, self._text_scrubber)
 
     def _effective_secrets(self, secrets: Sequence[str] = ()) -> tuple[str, ...]:
         collected = [s for s in secrets if isinstance(s, str) and s]
@@ -174,8 +182,7 @@ class OperatorStore:
     ) -> tuple[bool, dict[str, Any]]:
         """Atomically create a durable session once or return the cached duplicate result."""
         req_hash = canonical_request_hash(request_payload)
-        effective_secrets = self._effective_secrets(secrets)
-        clean_meta = sanitize_for_persistence(dict(metadata or {}), secrets=effective_secrets)
+        clean_meta = self._sanitize_value(dict(metadata or {}), secrets=secrets)
         meta_json = json.dumps(clean_meta, ensure_ascii=False, allow_nan=False)
         now = _utc_now_iso()
 
@@ -223,7 +230,7 @@ class OperatorStore:
                 if response_factory is not None
                 else {"accepted": True, "session_id": session_id, "status": "active"}
             )
-            clean_resp = sanitize_for_persistence(response, secrets=effective_secrets)
+            clean_resp = self._sanitize_value(response, secrets=secrets)
             resp_json = json.dumps(clean_resp, ensure_ascii=False, allow_nan=False)
             conn.execute(
                 """
@@ -250,8 +257,7 @@ class OperatorStore:
         req_hash = canonical_request_hash(
             {"session_id": session_id, "event_id": event_id, "event_type": event_type, "payload": payload}
         )
-        effective_secrets = self._effective_secrets(secrets)
-        clean_payload = sanitize_for_persistence(dict(payload), secrets=effective_secrets)
+        clean_payload = self._sanitize_value(dict(payload), secrets=secrets)
         payload_json = json.dumps(clean_payload, ensure_ascii=False, allow_nan=False)
         now = _utc_now_iso()
 
@@ -294,7 +300,7 @@ class OperatorStore:
                 "status": "rejected" if event_status == "rejected" else "accepted",
             }
             response = dict(response_factory() if response_factory is not None else default_resp)
-            clean_resp = sanitize_for_persistence(response, secrets=effective_secrets)
+            clean_resp = self._sanitize_value(response, secrets=secrets)
             resp_json = json.dumps(clean_resp, ensure_ascii=False, allow_nan=False)
             conn.execute(
                 """
@@ -320,8 +326,7 @@ class OperatorStore:
         req_hash = canonical_request_hash(
             {"session_id": session_id, "stop_id": stop_id, "reason": reason}
         )
-        effective_secrets = self._effective_secrets(secrets)
-        clean_reason = str(sanitize_for_persistence(reason, secrets=effective_secrets))
+        clean_reason = str(self._sanitize_value(reason, secrets=secrets))
         now = _utc_now_iso()
 
         with self._connect(immediate=True) as conn:
@@ -362,7 +367,7 @@ class OperatorStore:
             )
             default_resp = {"stopped": True, "session_id": session_id, "status": "stopped"}
             response = dict(response_factory() if response_factory is not None else default_resp)
-            clean_resp = sanitize_for_persistence(response, secrets=effective_secrets)
+            clean_resp = self._sanitize_value(response, secrets=secrets)
             resp_json = json.dumps(clean_resp, ensure_ascii=False, allow_nan=False)
             conn.execute(
                 """
@@ -423,8 +428,7 @@ class OperatorStore:
         secrets: Sequence[str] = (),
     ) -> dict[str, Any]:
         """Persist sanitized response for a completed idempotency key."""
-        effective_secrets = self._effective_secrets(secrets)
-        clean_resp = sanitize_for_persistence(dict(response_payload), secrets=effective_secrets)
+        clean_resp = self._sanitize_value(dict(response_payload), secrets=secrets)
         resp_json = json.dumps(clean_resp, ensure_ascii=False, allow_nan=False)
         now = _utc_now_iso()
         with self._connect(immediate=True) as conn:
