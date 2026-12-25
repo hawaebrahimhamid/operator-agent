@@ -19,7 +19,7 @@ from operator_agent.approvals import (
     compute_template_content_hash,
 )
 from operator_agent.memory import OperatorMemoryStore, OutboxDispatcher, PostDispatchHook, PreDispatchGuard
-from operator_agent.registries import ProductRegistryEntry, RegistryBundle
+from operator_agent.registries import ProductRegistryEntry, RegistryBundle, RegistryNotFoundError
 from operator_agent.runtime_state import RuntimeStateRegistry
 from operator_agent.store import OperatorStore
 
@@ -91,6 +91,10 @@ TIER3_APPROVAL_ACTIONS = frozenset(
 )
 
 MIN_FOLLOWUP_CADENCE_DAYS = 3.0
+
+_OUTBOX_ACTION_TO_TOOL: Mapping[str, str] = {
+    "send_approved_template_email": "send_sandbox_email",
+}
 
 
 class PolicyError(RuntimeError):
@@ -327,23 +331,60 @@ class PolicyEngine:
                 reason="Blocked: instructions originating from untrusted prospect messages cannot execute tools or override rules.",
             )
 
-        # 3. Agent registry capability enforcement (when agent_id / tool_name provided).
+        # 3. Agent registry capability enforcement (fail closed when agent_id is supplied).
+        agent_requires_tier3 = False
         if req.agent_id is not None:
-            agent = bundle.get_agent(req.agent_id)
-            tool_to_check = req.tool_name or req.action_type
-            # Normalize canonical email actions onto outreach/conversation registered tools if applicable.
-            if (
-                req.tool_name is not None
-                and req.tool_name not in agent.allowed_tools
-            ):
+            if not isinstance(req.agent_id, str) or not req.agent_id.strip():
+                return _decide(
+                    tier=TIER_NEVER,
+                    allowed=False,
+                    notify_owner=True,
+                    requires_approval=False,
+                    code="invalid_agent_id",
+                    reason="agent_id must be a non-empty string when provided.",
+                )
+            try:
+                agent = bundle.get_agent(req.agent_id.strip())
+            except RegistryNotFoundError:
+                return _decide(
+                    tier=TIER_NEVER,
+                    allowed=False,
+                    notify_owner=True,
+                    requires_approval=False,
+                    code="unknown_agent_id",
+                    reason=f"Unknown agent_id {req.agent_id!r}.",
+                )
+            if not isinstance(req.tool_name, str) or not req.tool_name.strip():
+                return _decide(
+                    tier=TIER_NEVER,
+                    allowed=False,
+                    notify_owner=True,
+                    requires_approval=False,
+                    code="tool_name_required_for_agent",
+                    reason=f"Tool name is required when agent {req.agent_id!r} invokes an action.",
+                )
+            clean_tool = req.tool_name.strip()
+            if clean_tool not in agent.allowed_tools:
                 return _decide(
                     tier=TIER_NEVER,
                     allowed=False,
                     notify_owner=True,
                     requires_approval=False,
                     code="tool_not_allowed_for_agent",
-                    reason=f"Agent {req.agent_id!r} is not permitted to invoke tool {tool_to_check!r}.",
+                    reason=f"Agent {req.agent_id!r} is not permitted to invoke tool {clean_tool!r}.",
                 )
+            declared_tier = agent.policy_tiers.get(clean_tool)
+            if declared_tier == TIER_NEVER:
+                return _decide(
+                    tier=TIER_NEVER,
+                    allowed=False,
+                    notify_owner=True,
+                    requires_approval=False,
+                    code="tool_tier_never",
+                    reason=f"Tool {clean_tool!r} is forbidden by registry policy_tiers ('never') for agent {agent.agent_id!r}.",
+                )
+            if declared_tier == TIER_WAIT_FOR_APPROVAL:
+                agent_requires_tier3 = True
 
         # 4. Opt-out hard suppression check BEFORE any outbound/booking/pilot action (overrides prior approval!).
         if req.action_type in OUTBOUND_MESSAGE_ACTIONS or req.action_type == "schedule_followup":
@@ -377,8 +418,8 @@ class PolicyEngine:
                 reason="Blocked: bypassing required owner approval is forbidden.",
             )
 
-        # 6. Read-only / compliance Tier 1 actions.
-        if req.action_type in READ_AND_COMPLIANCE_ACTIONS:
+        # 6. Read-only / compliance Tier 1 actions (unless registry overrides to wait_for_approval).
+        if req.action_type in READ_AND_COMPLIANCE_ACTIONS and not agent_requires_tier3:
             return _decide(
                 tier=TIER_ACT,
                 allowed=True,
@@ -458,7 +499,8 @@ class PolicyEngine:
 
         # 10. Determine whether single-use approval OR reusable template approval applies.
         requires_single_use = (
-            req.action_type in TIER3_APPROVAL_ACTIONS
+            agent_requires_tier3
+            or req.action_type in TIER3_APPROVAL_ACTIONS
             or has_discount
             or (
                 has_numeric_price
@@ -597,6 +639,49 @@ class PolicyEngine:
 
     def _request_from_outbox_row(self, outbox_row: Mapping[str, Any]) -> PolicyActionRequest:
         payload = dict(outbox_row.get("payload") or {})
+        session_id = str(outbox_row["session_id"])
+        outbox_id = str(outbox_row["outbox_id"])
+        action_type = str(outbox_row["action_type"])
+
+        # Resolve caller identity strictly from trusted server records (event_ledger staging
+        # source and/or task_checkpoints target_agent_id) — never from untrusted payload JSON.
+        bundle = self.business_config.get_active_bundle()
+        registered_agents = set(bundle.agents.keys())
+        staged_source: str | None = None
+        for ev in self.memory_store.list_event_ledger(session_id, scope="work", entity_ref=outbox_id):
+            if ev.get("event_type") == "outbox.staged":
+                raw_src = ev.get("source")
+                if isinstance(raw_src, str) and raw_src.strip():
+                    staged_source = raw_src.strip()
+                break
+
+        task_target_agent: str | None = None
+        raw_task_id = outbox_row.get("task_id")
+        if isinstance(raw_task_id, str) and raw_task_id.strip():
+            task_rec = self.memory_store.get_task(raw_task_id.strip())
+            if task_rec is not None and isinstance(task_rec.get("state"), Mapping):
+                raw_tgt = task_rec["state"].get("target_agent_id")
+                if isinstance(raw_tgt, str) and raw_tgt.strip():
+                    task_target_agent = raw_tgt.strip()
+
+        trusted_agent_id: str | None = None
+        if staged_source is not None and (staged_source in registered_agents or staged_source.endswith("-agent")):
+            if task_target_agent is not None and task_target_agent != staged_source:
+                raise PolicyBlockedError(
+                    f"Outbox {outbox_id!r} source {staged_source!r} conflicts with task target_agent_id {task_target_agent!r}."
+                )
+            trusted_agent_id = staged_source
+        elif task_target_agent is not None and (
+            task_target_agent in registered_agents or task_target_agent.endswith("-agent")
+        ):
+            trusted_agent_id = task_target_agent
+
+        trusted_tool_name: str | None = (
+            _OUTBOX_ACTION_TO_TOOL.get(action_type, action_type)
+            if trusted_agent_id is not None
+            else None
+        )
+
         raw_claims = payload.get("claim_ids") or ()
         claim_ids = tuple(str(c) for c in raw_claims) if isinstance(raw_claims, (list, tuple)) else ()
         raw_price = payload.get("quoted_price_usd")
@@ -607,8 +692,8 @@ class PolicyEngine:
         cadence = float(raw_cadence) if isinstance(raw_cadence, (int, float)) and not isinstance(raw_cadence, bool) else None
 
         return PolicyActionRequest(
-            session_id=str(outbox_row["session_id"]),
-            action_type=str(outbox_row["action_type"]),
+            session_id=session_id,
+            action_type=action_type,
             target_key=str(
                 payload.get("target_key")
                 or payload.get("prospect_id")
@@ -616,8 +701,8 @@ class PolicyEngine:
                 or payload.get("product_id")
                 or outbox_row["idempotency_key"]
             ),
-            agent_id=str(payload["agent_id"]) if payload.get("agent_id") else None,
-            tool_name=str(payload["tool_name"]) if payload.get("tool_name") else None,
+            agent_id=trusted_agent_id,
+            tool_name=trusted_tool_name,
             prospect_id=str(payload["prospect_id"]) if payload.get("prospect_id") else None,
             company_id=str(payload["company_id"]) if payload.get("company_id") else None,
             recipient_handle=(
@@ -648,6 +733,11 @@ class PolicyEngine:
         """Create a pre-execution guard verifying policy, opt-out, kill switch, and binding approvals."""
 
         def _guard(outbox_row: dict[str, Any], stage: str) -> None:
+            raw_payload = outbox_row.get("payload")
+            if isinstance(raw_payload, Mapping) and ("agent_id" in raw_payload or "tool_name" in raw_payload):
+                raise PolicyBlockedError(
+                    "Blocked: untrusted 'agent_id'/'tool_name' fields inside outbox payload cannot supply or spoof execution identity."
+                )
             req = self._request_from_outbox_row(outbox_row)
             decision = self.enforce(req)
             if stage == "pre_execute" and decision.matched_approval_id is not None:
