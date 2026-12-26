@@ -1,0 +1,13 @@
+{
+  "daily_budget_usd": 5.0,
+  "enable_live_model": false,
+  "goal_target": 4,
+  "model_provider": "offline",
+  "product_id": "verified-delivery-harness",
+  "seed": 20261226,
+  "session_id": "sess-market-sim-28d",
+  "start_timestamp_utc": "2026-12-26T09:00:00Z",
+  "template_id": "tpl-market-sim-intro",
+  "template_version": "1.0.0",
+  "total_days": 28
+}

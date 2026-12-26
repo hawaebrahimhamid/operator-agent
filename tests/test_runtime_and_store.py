@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
+import sqlite3
+import threading
 
 import pytest
 
+from operator_agent.config import OperatorConfig, load_config
 from operator_agent.runtime_state import (
     LIFECYCLE_STOPPED,
     BudgetExceededError,
@@ -17,6 +22,8 @@ from operator_agent.runtime_state import (
 )
 from operator_agent.store import (
     IdempotencyConflictError,
+    InboxEventNotFoundError,
+    InboxEventStateError,
     OperatorStore,
     SessionNotFoundError,
     SessionStoppedError,
@@ -218,3 +225,494 @@ def test_store_unknown_session_and_generic_idempotency_release(tmp_path: Path) -
     outcome3, rec = store.claim_idempotency("world_call", "req-a", {"tool": "send_email"})
     assert outcome3 == "existing"
     assert rec == {"status": "completed", "response": {"sent": True}}
+
+
+def test_config_enable_relay_defaults_false_and_validates_strictly(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OPERATOR_ENABLE_RELAY", raising=False)
+    missing_env = tmp_path / "nonexistent.env"
+
+    default_cfg = load_config(project_root=tmp_path, env_file=missing_env)
+    assert default_cfg.enable_relay is False
+
+    for false_val in ("false", "FALSE", "0", "no", "off", " False "):
+        monkeypatch.setenv("OPERATOR_ENABLE_RELAY", false_val)
+        cfg = load_config(project_root=tmp_path, env_file=missing_env)
+        assert cfg.enable_relay is False
+
+    for true_val in ("true", "TRUE", "1", "yes", "on", " True "):
+        monkeypatch.setenv("OPERATOR_ENABLE_RELAY", true_val)
+        cfg = load_config(project_root=tmp_path, env_file=missing_env)
+        assert cfg.enable_relay is True
+
+    for invalid_val in ("maybe", "2", "enabled", "tru"):
+        monkeypatch.setenv("OPERATOR_ENABLE_RELAY", invalid_val)
+        with pytest.raises(ValueError, match="OPERATOR_ENABLE_RELAY"):
+            load_config(project_root=tmp_path, env_file=missing_env)
+
+    with pytest.raises(ValueError, match="enable_relay"):
+        OperatorConfig(
+            env="test",
+            log_level="INFO",
+            data_dir=tmp_path / "data",
+            log_dir=tmp_path / "logs",
+            trace_dir=tmp_path / "traces",
+            model_base_url="https://example.invalid/v1",
+            model_id="test-model",
+            daily_budget_usd=5.0,
+            week2_harness_path=tmp_path / "week2",
+            relay_url="https://relay.example.invalid/api/mcp/relay",
+            enable_relay="yes",  # type: ignore[arg-type]
+        )
+
+
+def test_inbox_enqueue_claim_complete_and_idempotency(tmp_path: Path) -> None:
+    store = OperatorStore(tmp_path / "inbox_basic.sqlite3")
+    store.create_session_idempotent(
+        "sess-q1",
+        idempotency_key="start-q1",
+        request_payload={"session_id": "sess-q1"},
+    )
+
+    created, resp1 = store.enqueue_inbox_event(
+        "sess-q1",
+        event_id="ev-q1",
+        event_type="prospect.reply",
+        payload={"text": "Interested"},
+    )
+    assert created is True
+    assert resp1["status"] == "accepted"
+
+    # Duplicate enqueue replays without duplicating or altering row.
+    created2, resp2 = store.enqueue_inbox_event(
+        "sess-q1",
+        event_id="ev-q1",
+        event_type="prospect.reply",
+        payload={"text": "Interested"},
+    )
+    assert created2 is False
+    assert resp2 == resp1
+    assert len(store.list_inbox_events("sess-q1")) == 1
+
+    # Conflicting payload raises IdempotencyConflictError.
+    with pytest.raises(IdempotencyConflictError):
+        store.enqueue_inbox_event(
+            "sess-q1",
+            event_id="ev-q1",
+            event_type="prospect.reply",
+            payload={"text": "Tampered"},
+        )
+
+    claimed = store.claim_next_inbox_event(
+        worker_id="worker-a",
+        now_iso="2026-12-26T10:00:00Z",
+    )
+    assert claimed is not None
+    assert claimed["event_id"] == "ev-q1"
+    assert claimed["status"] == "claimed"
+    assert claimed["attempt_count"] == 1
+    assert claimed["claim_owner"] == "worker-a"
+
+    # Second claim sees nothing eligible while claimed.
+    assert (
+        store.claim_next_inbox_event(
+            worker_id="worker-b",
+            now_iso="2026-12-26T10:00:01Z",
+        )
+        is None
+    )
+
+    # Another worker cannot complete a claim owned by worker-a.
+    with pytest.raises(InboxEventStateError):
+        store.complete_inbox_event("ev-q1", worker_id="worker-b", now_iso="2026-12-26T10:00:02Z")
+
+    done1 = store.complete_inbox_event(
+        "ev-q1",
+        worker_id="worker-a",
+        now_iso="2026-12-26T10:00:05Z",
+    )
+    assert done1["completed"] is True
+    assert done1["already_processed"] is False
+    assert done1["event"]["status"] == "processed"
+    processed_at = done1["event"]["processed_at"]
+    assert processed_at is not None
+
+    # Repeat completion is an idempotent no-op and preserves original processed_at.
+    done2 = store.complete_inbox_event(
+        "ev-q1",
+        worker_id="worker-a",
+        now_iso="2026-12-26T10:00:10Z",
+    )
+    assert done2["completed"] is False
+    assert done2["already_processed"] is True
+    assert done2["event"]["processed_at"] == processed_at
+
+    # Missing event fails loudly.
+    with pytest.raises(InboxEventNotFoundError):
+        store.complete_inbox_event("missing-ev", worker_id="worker-a")
+
+
+def test_inbox_concurrent_claims_exactly_one_worker_wins(tmp_path: Path) -> None:
+    db_path = tmp_path / "inbox_race.sqlite3"
+    store_setup = OperatorStore(db_path)
+    store_setup.create_session_idempotent(
+        "sess-race",
+        idempotency_key="start-race",
+        request_payload={"session_id": "sess-race"},
+    )
+    store_setup.enqueue_inbox_event(
+        "sess-race",
+        event_id="ev-race-1",
+        event_type="webhook.event",
+        payload={"seq": 1},
+    )
+
+    barrier = threading.Barrier(2)
+
+    def _worker_claim(worker_name: str) -> dict[str, object] | None:
+        worker_store = OperatorStore(db_path)
+        barrier.wait(timeout=5.0)
+        return worker_store.claim_next_inbox_event(
+            worker_id=worker_name,
+            now_iso="2026-12-26T10:00:00Z",
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f1 = pool.submit(_worker_claim, "worker-1")
+        f2 = pool.submit(_worker_claim, "worker-2")
+        r1 = f1.result(timeout=5.0)
+        r2 = f2.result(timeout=5.0)
+
+    winners = [r for r in (r1, r2) if r is not None]
+    assert len(winners) == 1
+    assert winners[0]["event_id"] == "ev-race-1"
+    assert winners[0]["attempt_count"] == 1
+
+
+def test_inbox_retries_bounded_terminal_failure_and_secret_redaction(tmp_path: Path) -> None:
+    db_path = tmp_path / "inbox_retry.sqlite3"
+    opaque_secret = "opaque-err-secret-555"
+    store = OperatorStore(db_path, secret_provider=lambda: (opaque_secret,))
+    store.create_session_idempotent(
+        "sess-retry",
+        idempotency_key="start-retry",
+        request_payload={"session_id": "sess-retry"},
+    )
+    store.enqueue_inbox_event(
+        "sess-retry",
+        event_id="ev-retry-1",
+        event_type="mail.reply",
+        payload={"n": 1},
+        max_attempts=2,
+    )
+
+    c1 = store.claim_next_inbox_event(worker_id="w1", now_iso="2026-12-26T10:00:00Z")
+    assert c1 is not None and c1["attempt_count"] == 1
+
+    long_leaky_err = (
+        f"Failed with {opaque_secret} Authorization: Bearer leaked-bearer-tok sk-secretkey99999 "
+        + ("d" * 600)
+    )
+    fail1 = store.fail_inbox_event(
+        "ev-retry-1",
+        worker_id="w1",
+        error_code=f"err_{opaque_secret}",
+        error_message=long_leaky_err,
+        retry_delay_seconds=30.0,
+        now_iso="2026-12-26T10:00:05Z",
+    )
+    assert fail1["outcome"] == "requeued"
+    ev_after_1 = fail1["event"]
+    assert ev_after_1["status"] == "pending"
+    assert ev_after_1["claim_owner"] is None
+    assert len(str(ev_after_1["last_error"])) <= 500
+
+    with closing(sqlite3.connect(db_path)) as conn:
+        raw_dump = "\n".join(conn.iterdump())
+    assert opaque_secret not in raw_dump
+    assert "leaked-bearer-tok" not in raw_dump
+    assert "sk-secretkey99999" not in raw_dump
+
+    # Not eligible before retry delay expires.
+    assert (
+        store.claim_next_inbox_event(worker_id="w2", now_iso="2026-12-26T10:00:30Z")
+        is None
+    )
+
+    # Eligible once retry delay has elapsed.
+    c2 = store.claim_next_inbox_event(worker_id="w2", now_iso="2026-12-26T10:00:36Z")
+    assert c2 is not None and c2["attempt_count"] == 2
+
+    # Failing at max_attempts moves to terminal failed and stops further claims.
+    fail2 = store.fail_inbox_event(
+        "ev-retry-1",
+        worker_id="w2",
+        error_code="downstream_down",
+        error_message="Permanent failure",
+        retry_delay_seconds=10.0,
+        now_iso="2026-12-26T10:00:40Z",
+    )
+    assert fail2["outcome"] == "failed"
+    assert fail2["event"]["status"] == "failed"
+    assert store.claim_next_inbox_event(worker_id="w3", now_iso="2026-12-26T12:00:00Z") is None
+
+
+def test_inbox_stale_claim_recovery_and_lease_boundaries(tmp_path: Path) -> None:
+    store = OperatorStore(tmp_path / "inbox_stale.sqlite3")
+    store.create_session_idempotent(
+        "sess-stale",
+        idempotency_key="start-stale",
+        request_payload={"session_id": "sess-stale"},
+    )
+    store.enqueue_inbox_event(
+        "sess-stale",
+        event_id="ev-stale-1",
+        event_type="mail.reply",
+        payload={"msg": "crash"},
+        max_attempts=2,
+    )
+
+    c1 = store.claim_next_inbox_event(
+        worker_id="crashed-worker-1",
+        lease_seconds=10.0,
+        now_iso="2026-12-26T10:00:00Z",
+    )
+    assert c1 is not None and c1["attempt_count"] == 1
+
+    # Unexpired lease is NOT reclaimed.
+    assert store.reclaim_stale_inbox_events(now_iso="2026-12-26T10:00:09.999999Z") == []
+    ev_mid = store.get_inbox_event("ev-stale-1")
+    assert ev_mid is not None and ev_mid["status"] == "claimed"
+
+    # Expired lease returns to pending while preserving attempt_count=1.
+    recovered1 = store.reclaim_stale_inbox_events(now_iso="2026-12-26T10:00:10Z")
+    assert len(recovered1) == 1
+    assert recovered1[0]["status"] == "pending"
+    assert recovered1[0]["attempt_count"] == 1
+    assert recovered1[0]["claim_owner"] is None
+    assert recovered1[0]["last_error_code"] == "stale_claim_recovered"
+
+    # Reclaimed up to max_attempts=2; second crash triggers terminal failed.
+    c2 = store.claim_next_inbox_event(
+        worker_id="crashed-worker-2",
+        lease_seconds=10.0,
+        now_iso="2026-12-26T10:00:15Z",
+    )
+    assert c2 is not None and c2["attempt_count"] == 2
+    recovered2 = store.reclaim_stale_inbox_events(now_iso="2026-12-26T10:00:30Z")
+    assert len(recovered2) == 1
+    assert recovered2[0]["status"] == "failed"
+    assert recovered2[0]["last_error_code"] == "stale_claim_exhausted"
+
+
+def test_inbox_stopped_session_rejects_pending_claimed_and_new_events(tmp_path: Path) -> None:
+    store = OperatorStore(tmp_path / "inbox_stop.sqlite3")
+    store.create_session_idempotent(
+        "sess-stop",
+        idempotency_key="start-stop",
+        request_payload={"session_id": "sess-stop"},
+    )
+    store.enqueue_inbox_event(
+        "sess-stop", event_id="ev-done", event_type="mail", payload={"i": 1}
+    )
+    store.enqueue_inbox_event(
+        "sess-stop", event_id="ev-claimed", event_type="mail", payload={"i": 2}
+    )
+    store.enqueue_inbox_event(
+        "sess-stop", event_id="ev-pending", event_type="mail", payload={"i": 3}
+    )
+
+    c_done = store.claim_next_inbox_event(worker_id="w1", now_iso="2026-12-26T10:00:00Z")
+    assert c_done is not None and c_done["event_id"] == "ev-done"
+    store.complete_inbox_event("ev-done", worker_id="w1", now_iso="2026-12-26T10:00:01Z")
+
+    c_mid = store.claim_next_inbox_event(worker_id="w1", now_iso="2026-12-26T10:00:02Z")
+    assert c_mid is not None and c_mid["event_id"] == "ev-claimed"
+
+    # Stopping atomically transitions pending & claimed to rejected while preserving rows.
+    store.stop_session_idempotent("sess-stop", stop_id="stop-1", reason="kill_switch")
+
+    all_events = {ev["event_id"]: ev for ev in store.list_inbox_events("sess-stop")}
+    assert set(all_events.keys()) == {"ev-done", "ev-claimed", "ev-pending"}
+    assert all_events["ev-done"]["status"] == "processed"
+    assert all_events["ev-claimed"]["status"] == "rejected"
+    assert all_events["ev-pending"]["status"] == "rejected"
+
+    # New delivery for stopped session persists as rejected and cannot be claimed.
+    created_new, new_resp = store.enqueue_inbox_event(
+        "sess-stop", event_id="ev-after-stop", event_type="mail", payload={"i": 4}
+    )
+    assert created_new is True
+    assert new_resp["status"] == "rejected"
+    ev_new = store.get_inbox_event("ev-after-stop")
+    assert ev_new is not None and ev_new["status"] == "rejected"
+
+    assert store.claim_next_inbox_event(worker_id="w2") is None
+    with pytest.raises(SessionStoppedError):
+        store.complete_inbox_event("ev-claimed", worker_id="w1")
+
+    fail_stopped = store.fail_inbox_event(
+        "ev-claimed",
+        worker_id="w1",
+        error_code="late_err",
+        error_message="failed after stop",
+    )
+    assert fail_stopped["outcome"] == "rejected"
+    assert fail_stopped["event"]["status"] == "rejected"
+
+
+def test_inbox_legacy_7_column_schema_migration_preserves_rows(tmp_path: Path) -> None:
+    db_path = tmp_path / "legacy.sqlite3"
+    with sqlite3.connect(db_path) as conn:
+        conn.executescript(
+            """
+            CREATE TABLE sessions (
+                session_id TEXT PRIMARY KEY,
+                status TEXT NOT NULL CHECK (status IN ('active', 'stopped', 'completed', 'failed')),
+                contract_id TEXT NOT NULL,
+                contract_version TEXT NOT NULL,
+                metadata_json TEXT NOT NULL,
+                stopped_at TEXT,
+                stop_reason TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+            CREATE TABLE idempotency_records (
+                tool_name TEXT NOT NULL,
+                idempotency_key TEXT NOT NULL,
+                session_id TEXT,
+                request_sha256 TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('in_flight', 'completed')),
+                response_json TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (tool_name, idempotency_key)
+            );
+            CREATE TABLE inbox_events (
+                event_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+                event_type TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('pending', 'processed', 'rejected')),
+                created_at TEXT NOT NULL,
+                processed_at TEXT
+            );
+            CREATE TABLE world_action_audit (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+                tool_name TEXT NOT NULL,
+                outcome TEXT NOT NULL CHECK (outcome IN ('executed', 'blocked_stopped', 'failed')),
+                created_at TEXT NOT NULL
+            );
+            INSERT INTO sessions VALUES (
+                'sess-leg', 'active', 'operator', '1.0.0', '{}', NULL, NULL,
+                '2026-12-25T00:00:00Z', '2026-12-25T00:00:00Z'
+            );
+            INSERT INTO inbox_events VALUES (
+                'ev-leg-pend', 'sess-leg', 'mail.reply', '{"k":"v1"}', 'pending',
+                '2026-12-25T00:01:00Z', NULL
+            );
+            INSERT INTO inbox_events VALUES (
+                'ev-leg-done', 'sess-leg', 'mail.reply', '{"k":"v2"}', 'processed',
+                '2026-12-25T00:02:00Z', '2026-12-25T00:03:00Z'
+            );
+            INSERT INTO inbox_events VALUES (
+                'ev-leg-rej', 'sess-leg', 'mail.reply', '{"k":"v3"}', 'rejected',
+                '2026-12-25T00:04:00Z', NULL
+            );
+            """
+        )
+
+    store = OperatorStore(db_path)
+    schema = store.inspect_schema()
+    assert set(schema.keys()) == {
+        "sessions",
+        "idempotency_records",
+        "inbox_events",
+        "world_action_audit",
+    }
+    for table, cols in schema.items():
+        for col in cols:
+            assert "token" not in col and "secret" not in col, f"{table}.{col} leaked secret schema"
+
+    # Second open confirms migration is idempotent and indexes exist.
+    store2 = OperatorStore(db_path)
+    with closing(sqlite3.connect(db_path)) as conn:
+        indexes = {
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='inbox_events'"
+            ).fetchall()
+        }
+    assert {"idx_inbox_events_claim", "idx_inbox_events_session_status"} <= indexes
+
+    events = {ev["event_id"]: ev for ev in store2.list_inbox_events("sess-leg")}
+    assert events["ev-leg-pend"]["payload"] == {"k": "v1"}
+    assert events["ev-leg-pend"]["status"] == "pending"
+    assert events["ev-leg-done"]["status"] == "processed"
+    assert events["ev-leg-done"]["processed_at"] == "2026-12-25T00:03:00Z"
+    assert events["ev-leg-rej"]["status"] == "rejected"
+
+    claimed = store2.claim_next_inbox_event(worker_id="mig-worker")
+    assert claimed is not None and claimed["event_id"] == "ev-leg-pend"
+    done = store2.complete_inbox_event("ev-leg-pend", worker_id="mig-worker")
+    assert done["completed"] is True
+    assert done["event"]["status"] == "processed"
+
+
+def test_runtime_registry_retains_retired_secrets_bounded_for_redaction_only() -> None:
+    with pytest.raises(RuntimeStateError):
+        RuntimeStateRegistry(max_retired_secrets=-1)
+
+    reg = RuntimeStateRegistry(max_retired_secrets=3)
+    reg.register(
+        "s-rot",
+        world_mcp_url="https://world.example.test/mcp",
+        world_bearer_token="opaque-rot-1",
+    )
+    reg.register(
+        "s-rot",
+        world_mcp_url="https://world.example.test/mcp",
+        world_bearer_token="opaque-rot-2",
+    )
+
+    assert "opaque-rot-1" in reg.all_secret_values()
+    assert "opaque-rot-2" in reg.all_secret_values()
+    creds_rot = reg.get("s-rot")
+    assert creds_rot is not None
+    assert creds_rot.secret_values() == ("opaque-rot-2",)
+    assert "opaque-rot-1" not in repr(reg)
+    assert "opaque-rot-1" not in repr(creds_rot)
+    assert "opaque-rot-1" not in str(creds_rot.to_safe_summary())
+
+    # Stop wipes world bearer token while keeping it in retired redaction list.
+    reg.register(
+        "s-stop",
+        world_mcp_url="https://world.example.test/mcp",
+        world_bearer_token="opaque-stop-3",
+        webhook_secret="whsec_c2VjcmV0X2Zvcl9zdG9wXzEyMzQ1",
+    )
+    stopped = reg.mark_stopped("s-stop")
+    assert stopped is not None
+    assert "opaque-stop-3" not in stopped.secret_values()
+    assert "opaque-stop-3" in reg.all_secret_values()
+
+    # Revoke removes session from get() while keeping remaining webhook secret retired for redaction.
+    reg.revoke_session("s-stop")
+    assert reg.get("s-stop") is None
+    assert "whsec_c2VjcmV0X2Zvcl9zdG9wXzEyMzQ1" in reg.all_secret_values()
+
+    # Bounded eviction retains newest 3 retired secrets and drops oldest ('opaque-rot-1').
+    reg.register(
+        "s-extra",
+        world_mcp_url="https://world.example.test/mcp",
+        world_bearer_token="opaque-extra-4",
+    )
+    reg.revoke_session("s-extra")
+    all_secs = reg.all_secret_values()
+    assert "opaque-rot-1" not in all_secs
+    assert "opaque-stop-3" in all_secs
+    assert "whsec_c2VjcmV0X2Zvcl9zdG9wXzEyMzQ1" in all_secs
+    assert "opaque-extra-4" in all_secs

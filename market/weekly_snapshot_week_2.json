@@ -1,0 +1,50 @@
+{
+  "active_pilot_pipeline_usd": 3750.0,
+  "agent_turns_by_role": {
+    "conversation-agent": 5,
+    "lead-agent": 1,
+    "outreach-agent": 8,
+    "research-agent": 16
+  },
+  "approvals": {
+    "approved": 0,
+    "consumed": 11,
+    "pending_approval": 0,
+    "rejected": 1,
+    "superseded": 1
+  },
+  "approved_pilot_price_usd": 1250.0,
+  "approved_unit_price_usd": 300.0,
+  "calls_booked_cumulative": 3,
+  "cancellations_cumulative": 0,
+  "day_end": 14,
+  "followups_completed": 1,
+  "followups_due": 1,
+  "model_usage": {
+    "completion_tokens": 1840,
+    "prompt_tokens": 4780,
+    "total_cost_usd": 0.144
+  },
+  "net_qualified_calls_active": 3,
+  "opt_outs": 1,
+  "pipeline_stage_counts": {
+    "booked": 3,
+    "contacted": 3,
+    "disqualified_unsupported": 1,
+    "ghosted_followup_scheduled": 1,
+    "injection_blocked": 2,
+    "opted_out": 1,
+    "refused_discount": 1,
+    "researched_qualified": 4
+  },
+  "policy_blocks": 7,
+  "policy_violations": 0,
+  "pricing_changes": 2,
+  "prospects_contacted": 8,
+  "prospects_researched": 16,
+  "qualified_prospects": 11,
+  "replies_received": 6,
+  "rule_changes": 0,
+  "sim_timestamp_utc": "2027-01-08T16:00:00Z",
+  "week": 2
+}

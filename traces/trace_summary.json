@@ -1,0 +1,16 @@
+{
+  "agent_turns_by_role": {
+    "conversation-agent": 10,
+    "lead-agent": 2,
+    "outreach-agent": 8,
+    "pilot-delivery-agent": 1,
+    "research-agent": 31
+  },
+  "event_count": 52,
+  "model_usage": {
+    "completion_tokens": 3305,
+    "prompt_tokens": 8585,
+    "total_cost_usd": 0.258
+  },
+  "trace_file": "traces/market_sim_28d.jsonl"
+}

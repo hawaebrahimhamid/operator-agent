@@ -1,6 +1,6 @@
 # Business Goal & Call Qualification Specification
 
-> **Status:** Phase 1 Design Draft (`0` calls booked to date; simulated measurements begin in later implementation phases).
+> **Status:** Active Goal Specification — Used deterministically by `lead-agent` pacing, `Count` evaluation (`count_active_qualified_bookings`), and the 28-day offline simulation (`7` net qualified bookings achieved offline; `0` live Market Week calls booked).
 
 ---
 

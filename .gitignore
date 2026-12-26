@@ -29,6 +29,7 @@ build/
 *.sqlite3
 *.sqlite3-*
 data/
+data_check*/
 private/
 tmp/
 traces/local/

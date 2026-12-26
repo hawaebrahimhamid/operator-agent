@@ -55,6 +55,19 @@ def redact_text(value: str, *, secrets: Sequence[str] = ()) -> str:
     return _SENSITIVE_TEXT_RE.sub(REDACTED, cleaned)
 
 
+_NON_SECRET_TOKEN_COUNT_KEYS = frozenset(
+    {
+        "prompt_tokens",
+        "completion_tokens",
+        "total_tokens",
+        "context_tokens",
+        "max_tokens",
+        "max_context_tokens",
+        "max_tokens_per_step",
+    }
+)
+
+
 def redact_secrets(value: Any, *, secrets: Sequence[str] = ()) -> Any:
     """Recursively sanitize dicts, lists, and strings before logging or tracing."""
     sorted_secrets = tuple(sorted({s for s in secrets if isinstance(s, str) and s}, key=len, reverse=True))
@@ -66,7 +79,14 @@ def redact_secrets(value: Any, *, secrets: Sequence[str] = ()) -> Any:
             sanitized: dict[str, Any] = {}
             for k, v in node.items():
                 key_str = str(k)
-                if is_sensitive_key(key_str):
+                if (
+                    key_str.strip().lower() in _NON_SECRET_TOKEN_COUNT_KEYS
+                    and isinstance(v, int)
+                    and not isinstance(v, bool)
+                    and v >= 0
+                ):
+                    sanitized[key_str] = v
+                elif is_sensitive_key(key_str):
                     sanitized[key_str] = REDACTED
                 else:
                     sanitized[key_str] = _redact(v)
@@ -109,6 +129,31 @@ class OperatorConfig:
     relay_url: str
     enable_week2_factory: bool = False
     week2_db_path: Path | None = None
+    model_provider: str = "offline"
+    enable_live_model: bool = False
+    model_timeout_s: float = 30.0
+    model_max_retries: int = 2
+    enable_relay: bool = False
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.enable_relay, bool):
+            raise ValueError("OperatorConfig.enable_relay must be a boolean.")
+
+
+def _parse_strict_bool_env(raw: str | None, env_name: str, *, default: bool = False) -> bool:
+    """Parse boolean env var strictly; reject non-boolean non-empty strings."""
+    if raw is None:
+        return default
+    normalized = raw.strip().lower()
+    if normalized == "":
+        return default
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(
+        f"{env_name} must be a valid boolean ('true'/'false', '1'/'0', 'yes'/'no', 'on'/'off')."
+    )
 
 
 def load_config(
@@ -136,6 +181,29 @@ def load_config(
     raw_w2_db = os.getenv("OPERATOR_WEEK2_DB_PATH", "").strip()
     week2_db_path = _resolve_dir(raw_w2_db) if raw_w2_db else None
 
+    model_provider = os.getenv("OPERATOR_MODEL_PROVIDER", "offline").strip().lower() or "offline"
+    if model_provider not in {"offline", "openrouter"}:
+        raise ValueError("OPERATOR_MODEL_PROVIDER must be 'offline' or 'openrouter'")
+
+    raw_live_model = os.getenv("OPERATOR_ENABLE_LIVE_MODEL", "").strip().lower()
+    enable_live_model = raw_live_model in {"1", "true", "yes", "on"}
+
+    timeout_raw = os.getenv("OPERATOR_MODEL_TIMEOUT_S", "30.0").strip()
+    model_timeout_s = float(timeout_raw) if timeout_raw else 30.0
+    if not (model_timeout_s > 0.0 and model_timeout_s != float("inf")):
+        raise ValueError("OPERATOR_MODEL_TIMEOUT_S must be a positive finite number")
+
+    retries_raw = os.getenv("OPERATOR_MODEL_MAX_RETRIES", "2").strip()
+    model_max_retries = int(retries_raw) if retries_raw else 2
+    if model_max_retries < 0:
+        raise ValueError("OPERATOR_MODEL_MAX_RETRIES must be non-negative")
+
+    enable_relay = _parse_strict_bool_env(
+        os.getenv("OPERATOR_ENABLE_RELAY"),
+        "OPERATOR_ENABLE_RELAY",
+        default=False,
+    )
+
     return OperatorConfig(
         env=os.getenv("OPERATOR_ENV", "test").strip() or "test",
         log_level=os.getenv("OPERATOR_LOG_LEVEL", "INFO").strip().upper() or "INFO",
@@ -151,4 +219,9 @@ def load_config(
         relay_url=os.getenv("SIMHOURS_RELAY_URL", "https://swan.10academy.org/api/mcp/relay").strip(),
         enable_week2_factory=enable_week2_factory,
         week2_db_path=week2_db_path,
+        model_provider=model_provider,
+        enable_live_model=enable_live_model,
+        model_timeout_s=model_timeout_s,
+        model_max_retries=model_max_retries,
+        enable_relay=enable_relay,
     )

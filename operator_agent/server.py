@@ -19,7 +19,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hmac
 import json
 import logging
@@ -35,9 +35,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from operator_agent.config import OperatorConfig, load_config, redact_secrets, redact_text
+from operator_agent.config import OperatorConfig, apply_text_scrubber, load_config, redact_secrets, redact_text
 from operator_agent.contract_core import (
+    OPERATOR_CONTRACT_ID,
     OPERATOR_CONTRACT_IDENTITY,
+    OPERATOR_DESCRIBE_CONTRACT_VERSION,
     OPERATOR_TOOL_SET,
     OPERATOR_TOOLS,
     ContractConflictError,
@@ -55,7 +57,7 @@ from operator_agent.owner_auth import OwnerAuthenticator
 from operator_agent.pilot_delivery import FactoryChannelTransport, PilotDeliveryToolKit
 from operator_agent.policy import PolicyEngine, build_policy_protected_dispatcher
 from operator_agent.registries import RegistryLoader
-from operator_agent.relay import RelayItemHandler, RelayWorker
+from operator_agent.relay import DEFAULT_RELAY_WAIT_S, RelayClient, RelayItemHandler, RelayWorker
 from operator_agent.runtime_state import RuntimeStateRegistry
 from operator_agent.store import OperatorStore
 from operator_agent.tracing import JsonlTracer
@@ -102,6 +104,12 @@ class OperatorRuntime:
     factory_transport: FactoryChannelTransport | None = None
     pilot_toolkit: PilotDeliveryToolKit | None = None
     pilot_dispatcher: ToolDispatcher | None = None
+    _register_internal_secret: Callable[[str | None], None] | None = field(
+        default=None, repr=False
+    )
+    _internal_text_scrubber: Callable[[str], str] | None = field(
+        default=None, repr=False
+    )
 
     @property
     def secret_provider(self) -> Callable[[], tuple[str, ...]]:
@@ -120,6 +128,7 @@ def create_operator_runtime(
     adapter: OperatorContractAdapter | None = None,
     runtime_registry: RuntimeStateRegistry | None = None,
     relay_worker: RelayWorker | None = None,
+    relay_client: RelayClient | None = None,
     owner_authenticator: OwnerAuthenticator | None = None,
     registries_dir: Path | str | None = None,
     schemas_dir: Path | str | None = None,
@@ -134,10 +143,26 @@ def create_operator_runtime(
     and never executes non-idempotent World writes inline.
     """
     cfg = config or load_config(project_root=project_root)
+    if (relay_worker is not None or relay_client is not None) and not cfg.enable_relay:
+        raise ValueError(
+            "Relay startup is disabled because OperatorConfig.enable_relay is False."
+        )
     registry = runtime_registry or RuntimeStateRegistry()
     resolved_auth = owner_authenticator or OwnerAuthenticator.from_env()
     provider = registry.all_secret_values
     owner_scrubber = resolved_auth.make_scrubber()
+    internal_secrets: list[str] = []
+
+    def _combined_text_scrubber(text: str) -> str:
+        cleaned = owner_scrubber(text) if owner_scrubber is not None else str(text)
+        for sec in sorted(set(internal_secrets), key=len, reverse=True):
+            if sec and sec in cleaned:
+                cleaned = cleaned.replace(sec, "[REDACTED]")
+        return cleaned
+
+    def _register_internal_secret(secret: str | None) -> None:
+        if isinstance(secret, str) and secret and secret not in internal_secrets:
+            internal_secrets.append(secret)
 
     resolved_log = Path(log_file) if log_file is not None else (cfg.log_dir / "operator.jsonl")
     resolved_db = Path(db_path) if db_path is not None else (cfg.data_dir / "operator.sqlite3")
@@ -147,15 +172,16 @@ def create_operator_runtime(
         level=cfg.log_level,
         log_file=resolved_log,
         secret_provider=provider,
-        text_scrubber=owner_scrubber,
+        text_scrubber=_combined_text_scrubber,
     )
-    store = OperatorStore(resolved_db, secret_provider=provider, text_scrubber=owner_scrubber)
-    tracer = JsonlTracer(resolved_trace, secret_provider=provider, text_scrubber=owner_scrubber)
+    store = OperatorStore(resolved_db, secret_provider=provider, text_scrubber=_combined_text_scrubber)
+    tracer = JsonlTracer(resolved_trace, secret_provider=provider, text_scrubber=_combined_text_scrubber)
     world_mcp = WorldMcpClient(
         store=store,
         runtime_registry=registry,
         tracer=tracer,
         secret_provider=provider,
+        text_scrubber=_combined_text_scrubber,
     )
     resolved_adapter = adapter or OperatorContractAdapter(schema_spec=schema_spec)
     contract_core = OperatorContractCore(
@@ -170,7 +196,7 @@ def create_operator_runtime(
     memory_store = OperatorMemoryStore(
         resolved_db,
         secret_provider=provider,
-        text_scrubber=owner_scrubber,
+        text_scrubber=_combined_text_scrubber,
     )
     registry_loader = RegistryLoader(
         registries_dir=registries_dir,
@@ -238,7 +264,7 @@ def create_operator_runtime(
         runtime_registry=registry,
         factory_transport=effective_factory,
         outbox_dispatcher=outbox_dispatcher,
-        text_scrubber=owner_scrubber,
+        text_scrubber=_combined_text_scrubber,
     )
     pilot_dispatcher = ToolDispatcher(
         business_config=business_config,
@@ -255,6 +281,23 @@ def create_operator_runtime(
         },
     )
 
+    resolved_relay_worker = relay_worker
+    if resolved_relay_worker is not None:
+        _register_internal_secret(resolved_relay_worker.client.config.relay_key)
+    elif relay_client is not None:
+        _register_internal_secret(relay_client.config.relay_key)
+        resolved_relay_worker = RelayWorker(
+            client=relay_client,
+            store=store,
+            item_handler=build_relay_item_handler(
+                contract_core,
+                secret_provider=provider,
+                text_scrubber=_combined_text_scrubber,
+            ),
+            tracer=tracer,
+            secret_provider=provider,
+        )
+
     return OperatorRuntime(
         config=cfg,
         runtime_registry=registry,
@@ -263,7 +306,7 @@ def create_operator_runtime(
         world_mcp=world_mcp,
         contract_core=contract_core,
         logger=configured_logger,
-        relay_worker=relay_worker,
+        relay_worker=resolved_relay_worker,
         memory_store=memory_store,
         registry_loader=registry_loader,
         owner_authenticator=resolved_auth,
@@ -274,6 +317,37 @@ def create_operator_runtime(
         factory_transport=effective_factory,
         pilot_toolkit=pilot_toolkit,
         pilot_dispatcher=pilot_dispatcher,
+        _register_internal_secret=_register_internal_secret,
+        _internal_text_scrubber=_combined_text_scrubber,
+    )
+
+
+def build_relay_worker_for_runtime(
+    runtime: OperatorRuntime,
+    *,
+    client: RelayClient,
+    wait_s: int = DEFAULT_RELAY_WAIT_S,
+    max_reply_retries: int = 2,
+) -> RelayWorker:
+    """Explicit opt-in RelayWorker factory bound to a runtime when ``enable_relay=True``."""
+    if not runtime.config.enable_relay:
+        raise ValueError(
+            "Relay startup is disabled because OperatorConfig.enable_relay is False."
+        )
+    if runtime._register_internal_secret is not None:
+        runtime._register_internal_secret(client.config.relay_key)
+    return RelayWorker(
+        client=client,
+        store=runtime.store,
+        item_handler=build_relay_item_handler(
+            runtime.contract_core,
+            secret_provider=runtime.secret_provider,
+            text_scrubber=runtime._internal_text_scrubber,
+        ),
+        tracer=runtime.tracer,
+        wait_s=wait_s,
+        max_reply_retries=max_reply_retries,
+        secret_provider=runtime.secret_provider,
     )
 
 
@@ -281,12 +355,12 @@ def build_relay_item_handler(
     contract_core: OperatorContractCore,
     *,
     secret_provider: Callable[[], Sequence[str]] | None = None,
+    text_scrubber: Callable[[str], str] | None = None,
 ) -> RelayItemHandler:
-    """Create a provisional Relay inbox handler dispatching ``operator@1.0.0`` calls.
+    """Create a Relay inbox handler dispatching ``call`` and ``health`` tool invocations.
 
-    Confirmed Relay fields used: ``message_id`` and ``kind``. Nested ``tool``/``arguments``
-    extraction for ``kind='call'`` remains provisional until official Relay/Contract
-    envelopes are verified against live Market Week schemas.
+    Reads official ``args`` first (falling back to ``arguments`` for backward
+    compatibility when ``args`` is omitted) and keeps ``probe`` handling separate.
     """
 
     def _secrets() -> tuple[str, ...]:
@@ -298,31 +372,110 @@ def build_relay_item_handler(
                 pass
         return tuple(sorted({s for s in collected if isinstance(s, str) and s}, key=len, reverse=True))
 
+    def _scrub_str(text: str) -> str:
+        cleaned = redact_text(str(text), secrets=_secrets())
+        if text_scrubber is not None:
+            cleaned = text_scrubber(cleaned)
+        return cleaned
+
+    def _safe_arg_shape(raw_args: Any) -> tuple[list[str], dict[str, str]]:
+        if raw_args is None:
+            return [], {}
+        if not isinstance(raw_args, Mapping):
+            return [], {"<args>": type(raw_args).__name__}
+        sorted_items = sorted(raw_args.items(), key=lambda kv: str(kv[0]))
+        keys = [_scrub_str(str(k)) for k, _ in sorted_items]
+        arg_types = {_scrub_str(str(k)): type(v).__name__ for k, v in sorted_items}
+        return keys, arg_types
+
+    def _log_contract_warning(
+        *,
+        tool_name: Any,
+        raw_args: Any,
+        error_code: str,
+        detail: str,
+        has_run_id: bool = False,
+    ) -> None:
+        safe_tool = _scrub_str(str(tool_name)) if isinstance(tool_name, str) else type(tool_name).__name__
+        arg_keys, arg_types = _safe_arg_shape(raw_args)
+        safe_detail = _scrub_str(detail)
+        logger.warning(
+            "Relay contract error tool=%s error_code=%s has_run_id=%s arg_keys=%s arg_types=%s detail=%s",
+            safe_tool,
+            error_code,
+            has_run_id,
+            arg_keys,
+            arg_types,
+            safe_detail,
+            extra={
+                "structured": {
+                    "tool": safe_tool,
+                    "error_code": error_code,
+                    "has_run_id": has_run_id,
+                    "arg_keys": arg_keys,
+                    "arg_types": [f"{k}:{t}" for k, t in arg_types.items()],
+                    "detail": safe_detail,
+                }
+            },
+        )
+
+    async def _dispatch_tool_item(item: Mapping[str, Any]) -> dict[str, Any]:
+        raw_tool = item.get("tool")
+        raw_args = item["args"] if "args" in item else item.get("arguments")
+        raw_run_id = item.get("run_id")
+        fallback_session_id = (
+            raw_run_id.strip() if isinstance(raw_run_id, str) and raw_run_id.strip() else None
+        )
+        if not isinstance(raw_tool, str) or raw_tool not in OPERATOR_TOOL_SET:
+            return {"error": {"code": "unsupported_tool"}}
+        if raw_args is not None and not isinstance(raw_args, Mapping):
+            _log_contract_warning(
+                tool_name=raw_tool,
+                raw_args=raw_args,
+                error_code="invalid_arguments",
+                detail="Relay item args must be a JSON object/mapping.",
+                has_run_id=bool(fallback_session_id),
+            )
+            return {"error": {"code": "invalid_arguments"}}
+        try:
+            result = await contract_core.dispatch(
+                raw_tool,
+                raw_args or {},
+                fallback_session_id=fallback_session_id,
+                allow_single_session_fallback=True,
+            )
+            clean_result = apply_text_scrubber(
+                redact_secrets(result, secrets=_secrets()),
+                text_scrubber,
+            )
+            if isinstance(clean_result, dict):
+                clean_result.pop("replayed", None)
+            return {"output": clean_result}
+        except ContractError as exc:
+            _log_contract_warning(
+                tool_name=raw_tool,
+                raw_args=raw_args,
+                error_code=exc.code,
+                detail=str(exc),
+                has_run_id=bool(fallback_session_id),
+            )
+            return {"error": {"code": exc.code}}
+        except Exception:
+            return {"error": {"code": "internal_error"}}
+
     async def _handle_item(item: dict[str, Any]) -> dict[str, Any]:
         kind = item.get("kind")
-        if kind in {"health", "probe"}:
+        if kind in {"call", "health"}:
+            return await _dispatch_tool_item(item)
+        if kind == "probe":
             return {
                 "output": {
                     "ok": True,
-                    "contract": OPERATOR_CONTRACT_IDENTITY,
+                    "contract": OPERATOR_CONTRACT_ID,
+                    "contract_version": OPERATOR_DESCRIBE_CONTRACT_VERSION,
                     "schema_status": contract_core.adapter.schema_spec.schema_status,
                 }
             }
-        if kind == "call":
-            raw_tool = item.get("tool")
-            raw_args = item.get("arguments")
-            if not isinstance(raw_tool, str) or raw_tool not in OPERATOR_TOOL_SET:
-                return {"error": {"code": "unsupported_tool"}}
-            if raw_args is not None and not isinstance(raw_args, Mapping):
-                return {"error": {"code": "invalid_arguments"}}
-            try:
-                result = await contract_core.dispatch(raw_tool, raw_args or {})
-                clean_result = redact_secrets(result, secrets=_secrets())
-                return {"output": clean_result}
-            except ContractError as exc:
-                return {"error": {"code": exc.code}}
-            except Exception:
-                return {"error": {"code": "internal_error"}}
         return {"error": {"code": "unsupported_kind"}}
 
     return _handle_item
@@ -384,7 +537,11 @@ class _McpAsgiEndpoint:
             await resp(scope, receive, send)
 
 
-def create_mcp_server(contract_core: OperatorContractCore) -> Server[Any]:
+def create_mcp_server(
+    contract_core: OperatorContractCore,
+    *,
+    text_scrubber: Callable[[str], str] | None = None,
+) -> Server[Any]:
     """Create the low-level MCP Server exposing ONLY the five ``operator@1.0.0`` tools."""
 
     def _all_secrets() -> tuple[str, ...]:
@@ -432,7 +589,10 @@ def create_mcp_server(contract_core: OperatorContractCore) -> Server[Any]:
             raw_result = await contract_core.dispatch(tool_name, arguments)
             secrets_after = _all_secrets()
             merged_secrets = tuple(sorted(set((*secrets, *secrets_after)), key=len, reverse=True))
-            safe_result = redact_secrets(raw_result, secrets=merged_secrets)
+            safe_result = apply_text_scrubber(
+                redact_secrets(raw_result, secrets=merged_secrets),
+                text_scrubber,
+            )
             if not isinstance(safe_result, dict):
                 safe_result = {"result": safe_result}
             serialized = json.dumps(safe_result, ensure_ascii=False, allow_nan=False)
@@ -445,6 +605,8 @@ def create_mcp_server(contract_core: OperatorContractCore) -> Server[Any]:
             secrets_after = _all_secrets()
             merged_secrets = tuple(sorted(set((*secrets, *secrets_after)), key=len, reverse=True))
             safe_msg = redact_text(str(exc), secrets=merged_secrets)
+            if text_scrubber is not None:
+                safe_msg = text_scrubber(safe_msg)
             err_payload = {"error": {"code": exc.code, "message": safe_msg}}
             return types.CallToolResult(
                 content=[types.TextContent(type="text", text=json.dumps(err_payload))],
@@ -525,7 +687,15 @@ def create_app(
         env=active_runtime.config.env,
         allow_insecure_local=allow_insecure_local,
     )
+    if validated_bearer and active_runtime._register_internal_secret is not None:
+        active_runtime._register_internal_secret(validated_bearer)
     active_relay_worker = relay_worker if relay_worker is not None else active_runtime.relay_worker
+    if active_relay_worker is not None and not active_runtime.config.enable_relay:
+        raise ValueError(
+            "Relay startup is disabled because OperatorConfig.enable_relay is False."
+        )
+    if active_relay_worker is not None and active_runtime._register_internal_secret is not None:
+        active_runtime._register_internal_secret(active_relay_worker.client.config.relay_key)
     clock = now_epoch_provider or time.time
     relay_state: dict[str, Any] = {
         "configured": active_relay_worker is not None,
@@ -533,7 +703,10 @@ def create_app(
         "error_type": None,
     }
 
-    mcp_server = create_mcp_server(active_runtime.contract_core)
+    mcp_server = create_mcp_server(
+        active_runtime.contract_core,
+        text_scrubber=active_runtime._internal_text_scrubber,
+    )
     session_manager = StreamableHTTPSessionManager(
         app=mcp_server,
         json_response=True,
@@ -630,15 +803,18 @@ def create_app(
                 status_code=500,
             )
 
-        safe_response = redact_secrets(
-            {
-                "accepted": bool(deliver_result.get("accepted", False)),
-                "session_id": session_id,
-                "event_id": verified.webhook_id,
-                "status": deliver_result.get("status"),
-                "replayed": bool(deliver_result.get("replayed", False)),
-            },
-            secrets=active_runtime.secret_provider(),
+        safe_response = apply_text_scrubber(
+            redact_secrets(
+                {
+                    "accepted": bool(deliver_result.get("accepted", False)),
+                    "session_id": session_id,
+                    "event_id": verified.webhook_id,
+                    "status": deliver_result.get("status"),
+                    "replayed": bool(deliver_result.get("replayed", False)),
+                },
+                secrets=active_runtime.secret_provider(),
+            ),
+            active_runtime._internal_text_scrubber,
         )
         return JSONResponse(safe_response, status_code=200)
 
@@ -669,6 +845,10 @@ def create_app(
             if on_startup is not None:
                 await on_startup(active_runtime)
             if active_relay_worker is not None:
+                if not active_runtime.config.enable_relay:
+                    raise RuntimeError(
+                        "Relay startup is disabled because OperatorConfig.enable_relay is False."
+                    )
                 relay_state["state"] = "running"
                 relay_state["error_type"] = None
                 relay_task = asyncio.create_task(

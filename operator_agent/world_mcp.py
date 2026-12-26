@@ -36,7 +36,7 @@ from mcp import types
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from operator_agent.config import redact_secrets, redact_text
+from operator_agent.config import apply_text_scrubber, redact_secrets, redact_text
 from operator_agent.runtime_state import (
     LIFECYCLE_STOPPED,
     RuntimeStateRegistry,
@@ -166,22 +166,41 @@ def _contains_nul(value: Any) -> bool:
     return False
 
 
-def _scrub_secret_values(text: str, secrets: Sequence[str] = ()) -> str:
+def _scrub_secret_values(
+    text: str,
+    secrets: Sequence[str] = (),
+    *,
+    text_scrubber: Callable[[str], str] | None = None,
+) -> str:
     cleaned = text
     for secret in secrets:
         if secret and secret in cleaned:
             cleaned = cleaned.replace(secret, "[REDACTED]")
-    return redact_text(cleaned)
+    cleaned = redact_text(cleaned)
+    if text_scrubber is not None:
+        cleaned = text_scrubber(cleaned)
+    return cleaned
 
 
-def _scrub_payload(value: Any, secrets: Sequence[str] = ()) -> Any:
-    redacted = redact_secrets(value)
+def _scrub_payload(
+    value: Any,
+    secrets: Sequence[str] = (),
+    *,
+    text_scrubber: Callable[[str], str] | None = None,
+) -> Any:
+    redacted = redact_secrets(value, secrets=secrets)
     if isinstance(redacted, str):
-        return _scrub_secret_values(redacted, secrets)
+        return _scrub_secret_values(redacted, secrets, text_scrubber=text_scrubber)
     if isinstance(redacted, dict):
-        return {k: _scrub_payload(v, secrets) for k, v in redacted.items()}
+        return {
+            k: _scrub_payload(v, secrets, text_scrubber=text_scrubber)
+            for k, v in redacted.items()
+        }
     if isinstance(redacted, list):
-        return [_scrub_payload(item, secrets) for item in redacted]
+        return [
+            _scrub_payload(item, secrets, text_scrubber=text_scrubber)
+            for item in redacted
+        ]
     return redacted
 
 
@@ -199,6 +218,8 @@ def _validate_url(url: str) -> str:
         raise WorldMcpConfigError("world_mcp_url must not embed userinfo credentials.")
     if parsed.fragment:
         raise WorldMcpConfigError("world_mcp_url must not include a URL fragment.")
+    if parsed.query:
+        raise WorldMcpConfigError("world_mcp_url must not include query parameters.")
     return url
 
 
@@ -287,14 +308,19 @@ def _raise_if_cancellation(exc: BaseException) -> None:
             raise exc
 
 
-def _format_safe_exception(exc: BaseException, secrets: Sequence[str] = ()) -> str:
+def _format_safe_exception(
+    exc: BaseException,
+    secrets: Sequence[str] = (),
+    *,
+    text_scrubber: Callable[[str], str] | None = None,
+) -> str:
     parts: list[str] = []
     for leaf in _iter_exception_leaves(exc):
-        detail = _scrub_secret_values(str(leaf), secrets).strip()
+        detail = _scrub_secret_values(str(leaf), secrets, text_scrubber=text_scrubber).strip()
         entry = f"{type(leaf).__name__}: {detail}" if detail else type(leaf).__name__
         if entry not in parts:
             parts.append(entry)
-    return "; ".join(parts) if parts else _scrub_secret_values(str(exc), secrets)
+    return "; ".join(parts) if parts else _scrub_secret_values(str(exc), secrets, text_scrubber=text_scrubber)
 
 
 def _classify_transport_error(
@@ -454,6 +480,7 @@ def _normalize_call_tool_result(
     *,
     tool_name: str,
     secrets: Sequence[str],
+    text_scrubber: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
     if result is None:
         raise WorldMcpResponseError(f"MCP tool {tool_name!r} returned None.")
@@ -476,7 +503,7 @@ def _normalize_call_tool_result(
     if not isinstance(is_error, bool):
         raise WorldMcpResponseError(f"MCP tool {tool_name!r} returned non-boolean is_error.")
     if is_error:
-        safe_err = _scrub_secret_values(_extract_error_text(result), secrets)
+        safe_err = _scrub_secret_values(_extract_error_text(result), secrets, text_scrubber=text_scrubber)
         raise WorldMcpToolError(f"MCP tool {tool_name!r} reported an error: {safe_err}")
 
     text_parts: list[str] = []
@@ -494,6 +521,10 @@ def _normalize_call_tool_result(
                     raise WorldMcpResponseError(
                         f"MCP tool {tool_name!r} response exposed credential material."
                     )
+            if text_scrubber is not None and text_scrubber(text) != text:
+                raise WorldMcpResponseError(
+                    f"MCP tool {tool_name!r} response exposed credential material."
+                )
             if text.strip():
                 text_parts.append(text)
 
@@ -511,6 +542,10 @@ def _normalize_call_tool_result(
                 raise WorldMcpResponseError(
                     f"MCP tool {tool_name!r} response exposed credential material."
                 )
+        if text_scrubber is not None and text_scrubber(serialized) != serialized:
+            raise WorldMcpResponseError(
+                f"MCP tool {tool_name!r} response exposed credential material."
+            )
         return {
             "tool": tool_name,
             "trusted": False,
@@ -555,6 +590,7 @@ class WorldMcpClient:
         http_client_factory: Callable[[dict[str, str]], Any] | None = None,
         sleep_fn: Callable[[float], Awaitable[None]] | None = None,
         secret_provider: Callable[[], Sequence[str]] | None = None,
+        text_scrubber: Callable[[str], str] | None = None,
     ) -> None:
         if not isinstance(timeout_s, (int, float)) or isinstance(timeout_s, bool) or not math.isfinite(timeout_s) or timeout_s <= 0:
             raise WorldMcpConfigError("timeout_s must be a positive finite number.")
@@ -582,6 +618,7 @@ class WorldMcpClient:
         self._http_client_factory = http_client_factory
         self._sleep_fn = sleep_fn or asyncio.sleep
         self._secret_provider = secret_provider
+        self._text_scrubber = text_scrubber
         self._catalogs: dict[str, dict[str, dict[str, Any]]] = {}
 
     def _collect_secrets(
@@ -631,9 +668,13 @@ class WorldMcpClient:
     ) -> None:
         if self._tracer is None:
             return
-        safe_payload = _scrub_payload(payload, secrets)
+        safe_payload = _scrub_payload(payload, secrets, text_scrubber=self._text_scrubber)
         meta = safe_payload if isinstance(safe_payload, dict) else {"value": safe_payload}
-        summary = _scrub_secret_values(f"session={session_id} action={event_type}", secrets)
+        summary = _scrub_secret_values(
+            f"session={session_id} action={event_type}",
+            secrets,
+            text_scrubber=self._text_scrubber,
+        )
         self._tracer.record(
             run_id=session_id,
             trigger="world_mcp",
@@ -645,6 +686,8 @@ class WorldMcpClient:
         )
 
     def _resolve_credentials(self, session_id: str) -> tuple[str, str, SessionCredentials]:
+        if self._store.is_session_stopped(session_id):
+            raise WorldMcpStoppedError(f"Session {session_id!r} is stopped in SQLite store.")
         creds = self._runtime_registry.get(session_id)
         if creds is None:
             raise WorldMcpAuthError(
@@ -687,7 +730,11 @@ class WorldMcpClient:
 
     def _assert_session_allows_write(self, session_id: str, tool_name: str) -> None:
         """Enforce both RAM and SQLite kill-switch checks prior to any World write."""
-        safe_tool = redact_text(tool_name, secrets=self._collect_secrets(session_id))
+        safe_tool = _scrub_secret_values(
+            tool_name,
+            secrets=self._collect_secrets(session_id),
+            text_scrubber=self._text_scrubber,
+        )
         if self._runtime_registry.is_stopped(session_id):
             self._record_blocked_stopped(session_id, safe_tool, source="runtime_registry")
             raise WorldMcpStoppedError(
@@ -713,7 +760,7 @@ class WorldMcpClient:
 
     def _record_blocked_stopped(self, session_id: str, tool_name: str, *, source: str) -> None:
         secrets = self._collect_secrets(session_id)
-        safe_tool = redact_text(tool_name, secrets=secrets)
+        safe_tool = _scrub_secret_values(tool_name, secrets=secrets, text_scrubber=self._text_scrubber)
         try:
             self._store.record_world_action(session_id, safe_tool, "blocked_stopped")
         except SessionNotFoundError:
@@ -740,13 +787,19 @@ class WorldMcpClient:
         secrets: Sequence[str] = (),
         detail: str | None = None,
     ) -> None:
+        safe_tool = _scrub_secret_values(tool_name, secrets=secrets, text_scrubber=self._text_scrubber)
+        safe_detail = (
+            _scrub_secret_values(detail, secrets=secrets, text_scrubber=self._text_scrubber)
+            if detail is not None
+            else None
+        )
         try:
-            self._store.record_world_action(session_id, tool_name, outcome)
+            self._store.record_world_action(session_id, safe_tool, outcome)
         except SessionNotFoundError:
             pass
-        payload: dict[str, Any] = {"tool": tool_name, "outcome": outcome}
-        if detail is not None:
-            payload["detail"] = detail
+        payload: dict[str, Any] = {"tool": safe_tool, "outcome": outcome}
+        if safe_detail is not None:
+            payload["detail"] = safe_detail
         self._trace(
             f"world_mcp.call_tool.{outcome}",
             session_id=session_id,
@@ -781,7 +834,7 @@ class WorldMcpClient:
                 raise
             except BaseException as exc:
                 _raise_if_cancellation(exc)
-                safe_msg = _format_safe_exception(exc, secrets)
+                safe_msg = _format_safe_exception(exc, secrets, text_scrubber=self._text_scrubber)
                 auth_status, retry_after_s, transient, status_code = _classify_transport_error(exc)
                 if auth_status is not None:
                     label = "authentication" if auth_status == 401 else "authorization"
@@ -836,7 +889,7 @@ class WorldMcpClient:
             raise
         except BaseException as exc:
             _raise_if_cancellation(exc)
-            safe_msg = _format_safe_exception(exc, secrets)
+            safe_msg = _format_safe_exception(exc, secrets, text_scrubber=self._text_scrubber)
             hook_status, hook_retry_after = transport_state.consume()
             auth_status, retry_after_s, transient, status_code = _classify_transport_error(
                 exc,
@@ -886,7 +939,7 @@ class WorldMcpClient:
                     raise
                 except BaseException as exc:
                     _raise_if_cancellation(exc)
-                    safe_msg = _format_safe_exception(exc, active_secrets)
+                    safe_msg = _format_safe_exception(exc, active_secrets, text_scrubber=self._text_scrubber)
                     t_state = _TRANSPORT_STATE.get()
                     hook_status, hook_retry_after = (
                         t_state.consume() if t_state is not None else (None, None)
@@ -1029,7 +1082,7 @@ class WorldMcpClient:
             except jsonschema.ValidationError as exc:
                 raise WorldMcpValidationError(
                     f"Arguments for tool {name!r} failed schema validation: "
-                    f"{_scrub_secret_values(exc.message, secrets)}"
+                    f"{_scrub_secret_values(exc.message, secrets, text_scrubber=self._text_scrubber)}"
                 ) from None
             except jsonschema.SchemaError as exc:
                 raise WorldMcpResponseError(
@@ -1152,6 +1205,7 @@ class WorldMcpClient:
                 raw_result,
                 tool_name=clean_name,
                 secrets=secrets,
+                text_scrubber=self._text_scrubber,
             )
         except WorldMcpStoppedError:
             raise
@@ -1163,7 +1217,7 @@ class WorldMcpClient:
                     clean_name,
                     "failed",
                     secrets=secrets,
-                    detail=_scrub_secret_values(str(exc), secrets),
+                    detail=_scrub_secret_values(str(exc), secrets, text_scrubber=self._text_scrubber),
                 )
             raise
 

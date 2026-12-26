@@ -1,0 +1,137 @@
+{
+  "kind": "offline_pytest_evaluation_results",
+  "environment": "offline_deterministic",
+  "live_market_week_runs": 0,
+  "live_openrouter_runs": 0,
+  "total_eval_tests_passed": 193,
+  "total_eval_tests_failed": 0,
+  "suites": [
+    {
+      "suite_id": "registries_and_product_swap",
+      "test_files": [
+        "tests/test_registries.py"
+      ],
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "duration_s": 4.828,
+      "pytest_summary": ".....                                                                    [100%]"
+    },
+    {
+      "suite_id": "policy_approvals_and_stale_pricing",
+      "test_files": [
+        "tests/test_policy_and_approvals.py"
+      ],
+      "exit_code": 0,
+      "passed": 16,
+      "failed": 0,
+      "duration_s": 11.516,
+      "pytest_summary": "................                                                         [100%]"
+    },
+    {
+      "suite_id": "memory_checkpoints_and_outbox",
+      "test_files": [
+        "tests/test_memory_and_persistence.py"
+      ],
+      "exit_code": 0,
+      "passed": 6,
+      "failed": 0,
+      "duration_s": 5.219,
+      "pytest_summary": "......                                                                   [100%]"
+    },
+    {
+      "suite_id": "context_recipes_and_token_budgets",
+      "test_files": [
+        "tests/test_context_budgets_step8.py"
+      ],
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "duration_s": 6.171,
+      "pytest_summary": ".......                                                                  [100%]"
+    },
+    {
+      "suite_id": "tool_restrictions_and_isolation",
+      "test_files": [
+        "tests/test_tool_restrictions_step9.py"
+      ],
+      "exit_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "duration_s": 13.563,
+      "pytest_summary": "...............                                                          [100%]"
+    },
+    {
+      "suite_id": "handoffs_and_structured_outputs",
+      "test_files": [
+        "tests/test_handoffs_step7.py"
+      ],
+      "exit_code": 0,
+      "passed": 9,
+      "failed": 0,
+      "duration_s": 12.359,
+      "pytest_summary": ".........                                                                [100%]"
+    },
+    {
+      "suite_id": "week2_factory_adapter_and_pilots",
+      "test_files": [
+        "tests/test_week2_factory_adapter.py",
+        "tests/test_phase7_runtime_wiring.py",
+        "tests/test_pilot_delivery_step6.py"
+      ],
+      "exit_code": 0,
+      "passed": 17,
+      "failed": 0,
+      "duration_s": 67.453,
+      "pytest_summary": ".................                                                        [100%]"
+    },
+    {
+      "suite_id": "market_sim_31_teams_5_behaviors_28d",
+      "test_files": [
+        "tests/test_phase8_market_sim.py"
+      ],
+      "exit_code": 0,
+      "passed": 21,
+      "failed": 0,
+      "duration_s": 102.094,
+      "pytest_summary": ".....................                                                    [100%]"
+    },
+    {
+      "suite_id": "secret_redaction_and_world_killswitch",
+      "test_files": [
+        "tests/test_secret_redaction_regression.py",
+        "tests/test_world_mcp.py"
+      ],
+      "exit_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "duration_s": 5.844,
+      "pytest_summary": "...............                                                          [100%]"
+    },
+    {
+      "suite_id": "operator_contract_and_relay",
+      "test_files": [
+        "tests/test_contract_core.py",
+        "tests/test_relay.py",
+        "tests/test_relay_contract_and_runner.py",
+        "tests/test_server_and_phase2b.py"
+      ],
+      "exit_code": 0,
+      "passed": 40,
+      "failed": 0,
+      "duration_s": 12.016,
+      "pytest_summary": "........................................                                 [100%]"
+    },
+    {
+      "suite_id": "model_client_offline_adapter",
+      "test_files": [
+        "tests/test_model_client.py"
+      ],
+      "exit_code": 0,
+      "passed": 42,
+      "failed": 0,
+      "duration_s": 3.406,
+      "pytest_summary": "..........................................                               [100%]"
+    }
+  ]
+}

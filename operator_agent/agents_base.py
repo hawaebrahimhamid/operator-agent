@@ -2173,6 +2173,8 @@ class BasicAgentRunner:
                     "product_id": step_output.product_id,
                     "registry_bundle_hash": step_output.registry_bundle_hash,
                     "tools": [r.tool_name for r in step_output.tool_results],
+                    "prompt_tokens": model_resp.prompt_tokens,
+                    "completion_tokens": model_resp.completion_tokens,
                 },
                 runtime_registry=self._runtime_registry,
                 text_scrubber=self._text_scrubber,

@@ -1888,6 +1888,8 @@ class PilotDeliveryAgentRunner:
                         "turn_index": turn_index,
                         "registry_bundle_hash": last_bundle_hash,
                         "tools": [r.tool_name for r in turn_results],
+                        "prompt_tokens": model_resp.prompt_tokens,
+                        "completion_tokens": model_resp.completion_tokens,
                     }
                 )
                 self.tracer.record(

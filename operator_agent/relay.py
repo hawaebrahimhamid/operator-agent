@@ -52,6 +52,7 @@ DEFAULT_RELAY_WAIT_S = 20
 MIN_RELAY_WAIT_S = 0
 MAX_RELAY_WAIT_S = 25
 MAX_RELAY_REPLY_BYTES = 65_536  # 64 KiB verified Relay output cap
+MAX_RELAY_ERROR_MESSAGE_CHARS = 500
 MAX_RETRY_DELAY_S = 10.0
 
 VALID_RELAY_REPLY_STATUSES = frozenset({"accepted", "duplicate", "expired", "unknown"})
@@ -193,6 +194,8 @@ def validate_relay_url(relay_url: Any, *, require_relay_path: bool = True) -> st
         raise RelayConfigError("relay_url must not embed userinfo credentials.")
     if parsed.fragment:
         raise RelayConfigError("relay_url must not include a URL fragment.")
+    if parsed.query:
+        raise RelayConfigError("relay_url must not include query parameters.")
     if require_relay_path and not parsed.path.rstrip("/").endswith(DEFAULT_RELAY_PATH):
         raise RelayConfigError(f"relay_url path must end with {DEFAULT_RELAY_PATH!r}.")
     return relay_url
@@ -266,18 +269,49 @@ def validate_relay_output(output: Any, *, secrets: Sequence[str] = ()) -> dict[s
     return detached
 
 
-def validate_relay_error(error: Any) -> dict[str, str]:
-    """Validate ``endpoint_reply.error`` containing only safe ``{'code': ...}``."""
-    if not isinstance(error, Mapping) or set(error.keys()) != {"code"}:
-        raise RelayValidationError("Relay reply error must be an object containing only 'code'.")
+def _contains_credential_material(text: str, secrets: Sequence[str] = ()) -> bool:
+    if _SENSITIVE_TEXT_RE.search(text):
+        return True
+    for secret in secrets:
+        if isinstance(secret, str) and secret and secret in text:
+            return True
+    return scrub_relay_secrets(text, secrets) != text
+
+
+def validate_relay_error(error: Any, *, secrets: Sequence[str] = ()) -> dict[str, str]:
+    """Validate ``endpoint_reply.error`` with required ``code`` and optional ``message`` (<= 500 chars)."""
+    if not isinstance(error, Mapping):
+        raise RelayValidationError(
+            "Relay reply error must be an object containing 'code' and optional 'message' only."
+        )
+    keys = set(error.keys())
+    if "code" not in keys or not keys.issubset({"code", "message"}):
+        raise RelayValidationError(
+            "Relay reply error must be an object containing 'code' and optional 'message' only."
+        )
     code = error.get("code")
     if not isinstance(code, str) or not code.strip():
         raise RelayValidationError("Relay reply error.code must be a non-empty string.")
     if _has_control_or_nul(code) or any(ch.isspace() for ch in code):
         raise RelayValidationError("Relay reply error.code must not contain whitespace or control chars.")
-    if _SENSITIVE_TEXT_RE.search(code):
+    if _contains_credential_material(code, secrets):
         raise RelayValidationError("Relay reply error.code must not contain credential material.")
-    return {"code": code}
+
+    validated: dict[str, str] = {"code": code}
+    if "message" in keys:
+        message = error.get("message")
+        if not isinstance(message, str):
+            raise RelayValidationError("Relay reply error.message must be a string.")
+        if "\x00" in message:
+            raise RelayValidationError("Relay reply error.message must not contain NUL bytes.")
+        if len(message) > MAX_RELAY_ERROR_MESSAGE_CHARS:
+            raise RelayValidationError(
+                f"Relay reply error.message must not exceed {MAX_RELAY_ERROR_MESSAGE_CHARS} characters."
+            )
+        if _contains_credential_material(message, secrets):
+            raise RelayValidationError("Relay reply error.message must not contain credential material.")
+        validated["message"] = message
+    return validated
 
 
 def validate_relay_reply_arguments(
@@ -285,6 +319,7 @@ def validate_relay_reply_arguments(
     *,
     output: Any = _UNSET,
     error: Any = _UNSET,
+    secrets: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Validate ``endpoint_reply`` inputs using strict XOR of ``output`` vs ``error``."""
     clean_id = _validate_identifier(message_id, "message_id")
@@ -293,8 +328,8 @@ def validate_relay_reply_arguments(
     if has_output == has_error:
         raise RelayValidationError("endpoint_reply requires exactly one of 'output' or 'error'.")
     if has_output:
-        return {"message_id": clean_id, "output": validate_relay_output(output)}
-    return {"message_id": clean_id, "error": validate_relay_error(error)}
+        return {"message_id": clean_id, "output": validate_relay_output(output, secrets=secrets)}
+    return {"message_id": clean_id, "error": validate_relay_error(error, secrets=secrets)}
 
 
 def validate_relay_item(item: Any) -> dict[str, Any]:
@@ -767,7 +802,12 @@ class RelayClient:
         session: Any = None,
     ) -> dict[str, Any]:
         """Submit an ``output`` (<= 64 KiB) or safe ``error`` reply and verify reply outcome."""
-        args = validate_relay_reply_arguments(message_id, output=output, error=error)
+        args = validate_relay_reply_arguments(
+            message_id,
+            output=output,
+            error=error,
+            secrets=(self.config.relay_key,),
+        )
         data = await self._call_tool("endpoint_reply", args, session=session)
         status = data.get("status")
         if not isinstance(status, str) or status not in VALID_RELAY_REPLY_STATUSES:
@@ -793,6 +833,7 @@ class RelayWorker:
         wait_s: int = DEFAULT_RELAY_WAIT_S,
         max_reply_retries: int = 2,
         secret_provider: Callable[[], Sequence[str]] | None = None,
+        now_ms_fn: Callable[[], float] | None = None,
     ) -> None:
         if (
             isinstance(wait_s, bool)
@@ -803,6 +844,8 @@ class RelayWorker:
             raise RelayValidationError(
                 f"wait_s must be an integer between {MIN_RELAY_WAIT_S} and {MAX_RELAY_WAIT_S}."
             )
+        if now_ms_fn is not None and not callable(now_ms_fn):
+            raise RelayValidationError("now_ms_fn must be callable.")
         self.client = client
         self.store = store
         self.item_handler = item_handler
@@ -810,6 +853,9 @@ class RelayWorker:
         self.wait_s = wait_s
         self.max_reply_retries = max_reply_retries
         self._secret_provider = secret_provider
+        self._now_ms_fn: Callable[[], float] = (
+            now_ms_fn if now_ms_fn is not None else (lambda: time.time() * 1000.0)
+        )
 
     def _active_secrets(self) -> tuple[str, ...]:
         collected = [self.client.config.relay_key]
@@ -841,8 +887,15 @@ class RelayWorker:
         """Validate/normalize handler result into XOR output/error respecting 64 KiB cap."""
         secrets = self._active_secrets()
         if "error" in raw_outcome and "output" not in raw_outcome:
+            raw_error = raw_outcome["error"]
+            candidate_error: Any = raw_error
+            if isinstance(raw_error, Mapping) and isinstance(raw_error.get("message"), str):
+                raw_message = raw_error["message"]
+                if len(raw_message) <= MAX_RELAY_ERROR_MESSAGE_CHARS:
+                    candidate_error = dict(raw_error)
+                    candidate_error["message"] = scrub_relay_secrets(raw_message, secrets)
             try:
-                return {"error": validate_relay_error(raw_outcome["error"])}
+                return {"error": validate_relay_error(candidate_error, secrets=secrets)}
             except RelayValidationError:
                 return {"error": {"code": "handler_error"}}
 
@@ -886,6 +939,52 @@ class RelayWorker:
             await asyncio.gather(stop_task, sleep_task, return_exceptions=True)
             raise
 
+    @staticmethod
+    def _extract_deadline_ms(item: Mapping[str, Any]) -> tuple[bool, float | None]:
+        """Return ``(has_deadline, deadline_ms)``; malformed deadlines fail closed to ``None``."""
+        raw_deadline_ms = item.get("deadline_ms")
+        if raw_deadline_ms is not None:
+            if (
+                isinstance(raw_deadline_ms, (int, float))
+                and not isinstance(raw_deadline_ms, bool)
+            ):
+                parsed_ms = float(raw_deadline_ms)
+                if math.isfinite(parsed_ms):
+                    return True, parsed_ms
+            return True, None
+
+        raw_deadline = item.get("deadline")
+        if raw_deadline is not None:
+            if isinstance(raw_deadline, str):
+                text = raw_deadline.strip()
+                if text:
+                    if text.endswith(("Z", "z")):
+                        text = f"{text[:-1]}+00:00"
+                    try:
+                        parsed_dt = datetime.fromisoformat(text)
+                    except ValueError:
+                        return True, None
+                    if parsed_dt.tzinfo is None:
+                        parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+                    epoch_ms = parsed_dt.timestamp() * 1000.0
+                    if math.isfinite(epoch_ms):
+                        return True, epoch_ms
+            return True, None
+
+        return False, None
+
+    def _remaining_deadline_ms(self, item: Mapping[str, Any]) -> float | None:
+        """Compute remaining milliseconds until deadline, or ``None`` if no deadline was given."""
+        has_deadline, deadline_ms = self._extract_deadline_ms(item)
+        if not has_deadline:
+            return None
+        if deadline_ms is None:
+            return 0.0
+        now_ms = float(self._now_ms_fn())
+        if not math.isfinite(now_ms):
+            return 0.0
+        return deadline_ms - now_ms
+
     async def process_once(
         self,
         *,
@@ -910,10 +1009,60 @@ class RelayWorker:
 
         message_id = item["message_id"]
         kind = item["kind"]
+        raw_tool = item.get("tool")
+        tool_name = raw_tool.strip() if isinstance(raw_tool, str) and raw_tool.strip() else None
         secrets = self._active_secrets()
+
+        def _extract_error_code(rk: Mapping[str, Any]) -> str | None:
+            err = rk.get("error")
+            if isinstance(err, Mapping) and err.get("code") is not None:
+                return str(err["code"])
+            return None
+
+        def _log_processed_item(
+            *,
+            acked_val: bool,
+            reply_status_val: str | None,
+            error_code_val: str | None,
+        ) -> None:
+            safe_msg_id = scrub_relay_secrets(message_id, secrets)
+            safe_kind = scrub_relay_secrets(kind, secrets)
+            safe_tool = scrub_relay_secrets(tool_name, secrets) if tool_name else None
+            safe_reply = scrub_relay_secrets(reply_status_val, secrets) if reply_status_val else None
+            safe_err = scrub_relay_secrets(error_code_val, secrets) if error_code_val else None
+            structured: dict[str, Any] = {
+                "message_id": safe_msg_id,
+                "kind": safe_kind,
+                "tool": safe_tool,
+                "acked": acked_val,
+                "reply_status": safe_reply,
+            }
+            if safe_err is not None:
+                structured["error_code"] = safe_err
+                logger.info(
+                    "Processed Relay item message_id=%s kind=%s tool=%s acked=%s reply_status=%s error_code=%s",
+                    safe_msg_id,
+                    safe_kind,
+                    safe_tool,
+                    acked_val,
+                    safe_reply,
+                    safe_err,
+                    extra={"structured": structured},
+                )
+            else:
+                logger.info(
+                    "Processed Relay item message_id=%s kind=%s tool=%s acked=%s reply_status=%s",
+                    safe_msg_id,
+                    safe_kind,
+                    safe_tool,
+                    acked_val,
+                    safe_reply,
+                    extra={"structured": structured},
+                )
 
         # Step 1: Durably execute & persist outcome BEFORE calling endpoint_inbox_ack.
         durable_record: dict[str, Any] | None = None
+        deadline_exceeded = False
         try:
             claim_status, existing = self.store.claim_idempotency(
                 "relay_inbox",
@@ -932,18 +1081,75 @@ class RelayWorker:
                 durable_record = dict(existing["response"])
             else:
                 try:
-                    raw_outcome = await self.item_handler(dict(item))
-                    if stop_event is not None and stop_event.is_set():
-                        self.store.release_idempotency("relay_inbox", message_id)
-                        return {
-                            "message_id": message_id,
-                            "kind": kind,
-                            "durably_recorded": False,
-                            "acked": False,
-                            "replied": False,
-                            "interrupted": True,
-                        }
-                    reply_kwargs = self._prepare_reply_kwargs(raw_outcome)
+                    remaining_ms = self._remaining_deadline_ms(item)
+                    if remaining_ms is not None and remaining_ms <= 0.0:
+                        deadline_exceeded = True
+                        logger.warning(
+                            "Relay item deadline already expired before execution for message_id=%s kind=%s.",
+                            message_id,
+                            kind,
+                        )
+                        self._trace(
+                            run_id=message_id,
+                            action="relay.deadline_exceeded",
+                            reason="expired_before_execution",
+                            metadata={
+                                "message_id": message_id,
+                                "kind": kind,
+                                "stage": "before_handler",
+                            },
+                        )
+                        reply_kwargs = {"error": {"code": "deadline_exceeded"}}
+                    else:
+                        try:
+                            if remaining_ms is not None:
+                                raw_outcome = await asyncio.wait_for(
+                                    self.item_handler(dict(item)),
+                                    timeout=remaining_ms / 1000.0,
+                                )
+                            else:
+                                raw_outcome = await self.item_handler(dict(item))
+                        except asyncio.TimeoutError:
+                            if stop_event is not None and stop_event.is_set():
+                                self.store.release_idempotency("relay_inbox", message_id)
+                                return {
+                                    "message_id": message_id,
+                                    "kind": kind,
+                                    "durably_recorded": False,
+                                    "acked": False,
+                                    "replied": False,
+                                    "interrupted": True,
+                                }
+                            deadline_exceeded = True
+                            logger.warning(
+                                "Relay item handler exceeded deadline for message_id=%s kind=%s.",
+                                message_id,
+                                kind,
+                            )
+                            self._trace(
+                                run_id=message_id,
+                                action="relay.deadline_exceeded",
+                                reason="handler_timeout",
+                                metadata={
+                                    "message_id": message_id,
+                                    "kind": kind,
+                                    "stage": "during_handler",
+                                },
+                            )
+                            reply_kwargs = {"error": {"code": "deadline_exceeded"}}
+                        else:
+                            if stop_event is not None and stop_event.is_set():
+                                self.store.release_idempotency("relay_inbox", message_id)
+                                return {
+                                    "message_id": message_id,
+                                    "kind": kind,
+                                    "durably_recorded": False,
+                                    "acked": False,
+                                    "replied": False,
+                                    "interrupted": True,
+                                }
+                            reply_kwargs = self._prepare_reply_kwargs(raw_outcome)
+
                     durable_record = self.store.complete_idempotency(
                         "relay_inbox",
                         message_id,
@@ -958,6 +1164,7 @@ class RelayWorker:
                     raise
 
         reply_kwargs = dict(durable_record["reply_kwargs"])
+        error_code = _extract_error_code(reply_kwargs)
 
         # Step 2: Acknowledge ONLY after durable persistence succeeded.
         acked = await self.client.endpoint_inbox_ack(message_id, session=session)
@@ -967,6 +1174,11 @@ class RelayWorker:
                 action="relay.ack_skipped",
                 reason="not_acked",
                 metadata={"message_id": message_id, "kind": kind, "durably_recorded": True},
+            )
+            _log_processed_item(
+                acked_val=False,
+                reply_status_val=None,
+                error_code_val=error_code,
             )
             return {
                 "message_id": message_id,
@@ -1019,7 +1231,12 @@ class RelayWorker:
                 "reply_status": reply_status,
             },
         )
-        return {
+        _log_processed_item(
+            acked_val=True,
+            reply_status_val=reply_status,
+            error_code_val=error_code,
+        )
+        result: dict[str, Any] = {
             "message_id": message_id,
             "kind": kind,
             "durably_recorded": True,
@@ -1027,6 +1244,9 @@ class RelayWorker:
             "replied": True,
             "reply_status": reply_status,
         }
+        if deadline_exceeded:
+            result["deadline_exceeded"] = True
+        return result
 
     async def run(
         self,
@@ -1128,10 +1348,10 @@ class RelayWorker:
                     consecutive_errors,
                     _format_safe_exception(exc, self._active_secrets()),
                 )
-                if max_consecutive_errors is not None and consecutive_errors >= max_consecutive_errors:
-                    raise
                 if _should_stop():
                     break
+                if max_consecutive_errors is not None and consecutive_errors >= max_consecutive_errors:
+                    raise
                 wait_delay = delay
                 if retry_after_s is not None:
                     wait_delay = max(wait_delay, retry_after_s)

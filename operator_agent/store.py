@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sqlite3
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from operator_agent.config import apply_text_scrubber
 from operator_agent.runtime_state import sanitize_for_persistence
+
+MAX_INBOX_ERROR_CHARS = 500
+DEFAULT_INBOX_MAX_ATTEMPTS = 3
+DEFAULT_INBOX_LEASE_SECONDS = 60.0
 
 
 class StoreError(RuntimeError):
@@ -31,8 +36,46 @@ class SessionNotFoundError(StoreError):
     """Raised when a referenced session does not exist in SQLite."""
 
 
+class InboxEventNotFoundError(StoreError, LookupError):
+    """Raised when an inbox event_id cannot be found in SQLite."""
+
+
+class InboxEventStateError(StoreError):
+    """Raised when an inbox state transition or claim ownership check fails."""
+
+
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def _parse_utc_iso(ts_iso: str, *, field_name: str = "timestamp") -> datetime:
+    if not isinstance(ts_iso, str) or not ts_iso.strip():
+        raise ValueError(f"{field_name} must be a non-empty ISO-8601 string.")
+    text = ts_iso.strip()
+    if text.endswith(("Z", "z")):
+        text = f"{text[:-1]}+00:00"
+    dt = datetime.fromisoformat(text)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _format_utc_iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def _normalize_utc_iso(ts_iso: str | None, *, field_name: str = "timestamp") -> str:
+    if ts_iso is None:
+        return _utc_now_iso()
+    return _format_utc_iso(_parse_utc_iso(ts_iso, field_name=field_name))
+
+
+def _require_worker_id(worker_id: Any) -> str:
+    if not isinstance(worker_id, str) or not worker_id.strip():
+        raise ValueError("worker_id must be a non-empty string.")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in worker_id):
+        raise ValueError("worker_id must not contain control characters.")
+    return worker_id.strip()
 
 
 def canonical_request_hash(payload: Any) -> str:
@@ -132,9 +175,18 @@ class OperatorStore:
                     session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
                     event_type TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
-                    status TEXT NOT NULL CHECK (status IN ('pending', 'processed', 'rejected')),
+                    status TEXT NOT NULL CHECK (status IN ('pending', 'claimed', 'processed', 'failed', 'rejected')),
                     created_at TEXT NOT NULL,
-                    processed_at TEXT
+                    processed_at TEXT,
+                    attempt_count INTEGER NOT NULL DEFAULT 0,
+                    max_attempts INTEGER NOT NULL DEFAULT 3,
+                    claim_owner TEXT,
+                    claimed_at TEXT,
+                    claim_expires_at TEXT,
+                    next_retry_at TEXT,
+                    last_error_code TEXT,
+                    last_error TEXT,
+                    updated_at TEXT NOT NULL
                 );
 
                 CREATE TABLE IF NOT EXISTS world_action_audit (
@@ -146,6 +198,104 @@ class OperatorStore:
                 );
                 """
             )
+            self._migrate_inbox_events_if_needed(conn)
+            conn.executescript(
+                """
+                CREATE INDEX IF NOT EXISTS idx_inbox_events_claim
+                    ON inbox_events(status, next_retry_at, created_at);
+                CREATE INDEX IF NOT EXISTS idx_inbox_events_session_status
+                    ON inbox_events(session_id, status, created_at);
+                """
+            )
+
+    @staticmethod
+    def _migrate_inbox_events_if_needed(conn: sqlite3.Connection) -> None:
+        """Atomically migrate legacy 7-column inbox_events schema preserving all existing rows."""
+        table_row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='inbox_events'"
+        ).fetchone()
+        if table_row is None:
+            return
+        table_sql = str(table_row["sql"] or "")
+        existing_cols = {
+            str(col["name"]) for col in conn.execute("PRAGMA table_info(inbox_events)").fetchall()
+        }
+        required_cols = {
+            "event_id",
+            "session_id",
+            "event_type",
+            "payload_json",
+            "status",
+            "created_at",
+            "processed_at",
+            "attempt_count",
+            "max_attempts",
+            "claim_owner",
+            "claimed_at",
+            "claim_expires_at",
+            "next_retry_at",
+            "last_error_code",
+            "last_error",
+            "updated_at",
+        }
+        has_expanded_status_check = "'claimed'" in table_sql and "'failed'" in table_sql
+        if required_cols.issubset(existing_cols) and has_expanded_status_check:
+            return
+
+        now = _utc_now_iso()
+        conn.execute("DROP TABLE IF EXISTS inbox_events_new")
+        conn.execute(
+            """
+            CREATE TABLE inbox_events_new (
+                event_id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL REFERENCES sessions(session_id) ON DELETE CASCADE,
+                event_type TEXT NOT NULL,
+                payload_json TEXT NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('pending', 'claimed', 'processed', 'failed', 'rejected')),
+                created_at TEXT NOT NULL,
+                processed_at TEXT,
+                attempt_count INTEGER NOT NULL DEFAULT 0,
+                max_attempts INTEGER NOT NULL DEFAULT 3,
+                claim_owner TEXT,
+                claimed_at TEXT,
+                claim_expires_at TEXT,
+                next_retry_at TEXT,
+                last_error_code TEXT,
+                last_error TEXT,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+        attempt_expr = "attempt_count" if "attempt_count" in existing_cols else "0"
+        max_expr = "max_attempts" if "max_attempts" in existing_cols else str(DEFAULT_INBOX_MAX_ATTEMPTS)
+        claim_owner_expr = "claim_owner" if "claim_owner" in existing_cols else "NULL"
+        claimed_at_expr = "claimed_at" if "claimed_at" in existing_cols else "NULL"
+        claim_exp_expr = "claim_expires_at" if "claim_expires_at" in existing_cols else "NULL"
+        next_retry_expr = "next_retry_at" if "next_retry_at" in existing_cols else "NULL"
+        err_code_expr = "last_error_code" if "last_error_code" in existing_cols else "NULL"
+        err_msg_expr = "last_error" if "last_error" in existing_cols else "NULL"
+        updated_expr = (
+            "COALESCE(updated_at, processed_at, created_at, ?)"
+            if "updated_at" in existing_cols
+            else "COALESCE(processed_at, created_at, ?)"
+        )
+        conn.execute(
+            f"""
+            INSERT INTO inbox_events_new (
+                event_id, session_id, event_type, payload_json, status, created_at, processed_at,
+                attempt_count, max_attempts, claim_owner, claimed_at, claim_expires_at,
+                next_retry_at, last_error_code, last_error, updated_at
+            )
+            SELECT
+                event_id, session_id, event_type, payload_json, status, created_at, processed_at,
+                {attempt_expr}, {max_expr}, {claim_owner_expr}, {claimed_at_expr}, {claim_exp_expr},
+                {next_retry_expr}, {err_code_expr}, {err_msg_expr}, {updated_expr}
+            FROM inbox_events
+            """,
+            (now,),
+        )
+        conn.execute("DROP TABLE inbox_events")
+        conn.execute("ALTER TABLE inbox_events_new RENAME TO inbox_events")
 
     def inspect_schema(self) -> dict[str, list[str]]:
         """Return mapping of SQLite table names to column names (for security audit tests)."""
@@ -252,8 +402,17 @@ class OperatorStore:
         payload: Mapping[str, Any],
         response_factory: Callable[[], Mapping[str, Any]] | None = None,
         secrets: Sequence[str] = (),
+        max_attempts: int = DEFAULT_INBOX_MAX_ATTEMPTS,
+        next_retry_at: str | None = None,
     ) -> tuple[bool, dict[str, Any]]:
         """Atomically enqueue an inbound event once or return its original result."""
+        if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or max_attempts < 1:
+            raise ValueError("max_attempts must be an integer >= 1.")
+        normalized_next_retry = (
+            _normalize_utc_iso(next_retry_at, field_name="next_retry_at")
+            if next_retry_at is not None
+            else None
+        )
         req_hash = canonical_request_hash(
             {"session_id": session_id, "event_id": event_id, "event_type": event_type, "payload": payload}
         )
@@ -286,14 +445,26 @@ class OperatorStore:
                     return False, json.loads(existing_idem["response_json"])
                 raise IdempotencyConflictError(f"deliver event_id {event_id!r} is in flight.")
 
-            event_status = "rejected" if sess["status"] == "stopped" else "pending"
+            event_status = "rejected" if sess["status"] != "active" else "pending"
             conn.execute(
                 """
                 INSERT INTO inbox_events (
-                    event_id, session_id, event_type, payload_json, status, created_at, processed_at
-                ) VALUES (?, ?, ?, ?, ?, ?, NULL)
+                    event_id, session_id, event_type, payload_json, status, created_at, processed_at,
+                    attempt_count, max_attempts, claim_owner, claimed_at, claim_expires_at,
+                    next_retry_at, last_error_code, last_error, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, NULL, 0, ?, NULL, NULL, NULL, ?, NULL, NULL, ?)
                 """,
-                (event_id, session_id, event_type, payload_json, event_status, now),
+                (
+                    event_id,
+                    session_id,
+                    event_type,
+                    payload_json,
+                    event_status,
+                    now,
+                    max_attempts,
+                    normalized_next_retry if event_status == "pending" else None,
+                    now,
+                ),
             )
             default_resp = {
                 "event_id": event_id,
@@ -312,6 +483,28 @@ class OperatorStore:
                 (event_id, session_id, req_hash, resp_json, now, now),
             )
             return True, clean_resp
+
+    def enqueue_inbox_event(
+        self,
+        session_id: str,
+        *,
+        event_id: str,
+        event_type: str,
+        payload: Mapping[str, Any],
+        secrets: Sequence[str] = (),
+        max_attempts: int = DEFAULT_INBOX_MAX_ATTEMPTS,
+        next_retry_at: str | None = None,
+    ) -> tuple[bool, dict[str, Any]]:
+        """Persist a pending (or stopped-rejected) inbox event idempotently."""
+        return self.record_event_idempotent(
+            session_id,
+            event_id=event_id,
+            event_type=event_type,
+            payload=payload,
+            secrets=secrets,
+            max_attempts=max_attempts,
+            next_retry_at=next_retry_at,
+        )
 
     def stop_session_idempotent(
         self,
@@ -364,6 +557,20 @@ class OperatorStore:
                 WHERE session_id = ?
                 """,
                 (now, clean_reason, now, session_id),
+            )
+            conn.execute(
+                """
+                UPDATE inbox_events
+                SET status = 'rejected',
+                    claim_owner = NULL,
+                    claimed_at = NULL,
+                    claim_expires_at = NULL,
+                    next_retry_at = NULL,
+                    last_error_code = COALESCE(last_error_code, 'session_stopped'),
+                    updated_at = ?
+                WHERE session_id = ? AND status IN ('pending', 'claimed')
+                """,
+                (now, session_id),
             )
             default_resp = {"stopped": True, "session_id": session_id, "status": "stopped"}
             response = dict(response_factory() if response_factory is not None else default_resp)
@@ -474,6 +681,31 @@ class OperatorStore:
                 "updated_at": row["updated_at"],
             }
 
+    def resolve_single_session_id(self) -> str | None:
+        """Return the active session ID strictly when exactly one active session exists."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT session_id FROM sessions WHERE status = 'active' LIMIT 2"
+            ).fetchall()
+            if len(rows) == 1:
+                return str(rows[0]["session_id"])
+            return None
+
+    def resolve_idempotent_session_id(self, tool_name: str, idempotency_key: str) -> str | None:
+        """Return the session ID bound to an already-recorded idempotency key."""
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT session_id FROM idempotency_records
+                WHERE tool_name = ? AND idempotency_key = ? AND session_id IS NOT NULL
+                LIMIT 1
+                """,
+                (tool_name, idempotency_key),
+            ).fetchone()
+            if row is not None and row["session_id"]:
+                return str(row["session_id"])
+            return None
+
     def is_session_stopped(self, session_id: str) -> bool:
         """Return True when `session_id` exists with status `'stopped'`."""
         with self._connect() as conn:
@@ -507,22 +739,425 @@ class OperatorStore:
                 (session_id, tool_name, outcome, now),
             )
 
+    @staticmethod
+    def _row_to_inbox_event(row: sqlite3.Row) -> dict[str, Any]:
+        return {
+            "event_id": row["event_id"],
+            "session_id": row["session_id"],
+            "event_type": row["event_type"],
+            "payload": json.loads(row["payload_json"]),
+            "status": row["status"],
+            "created_at": row["created_at"],
+            "processed_at": row["processed_at"],
+            "attempt_count": int(row["attempt_count"]),
+            "max_attempts": int(row["max_attempts"]),
+            "claim_owner": row["claim_owner"],
+            "claimed_at": row["claimed_at"],
+            "claim_expires_at": row["claim_expires_at"],
+            "next_retry_at": row["next_retry_at"],
+            "last_error_code": row["last_error_code"],
+            "last_error": row["last_error"],
+            "updated_at": row["updated_at"],
+        }
+
+    def get_inbox_event(self, event_id: str) -> dict[str, Any] | None:
+        """Fetch one persisted inbox event by event_id."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM inbox_events WHERE event_id = ?",
+                (event_id,),
+            ).fetchone()
+            return self._row_to_inbox_event(row) if row is not None else None
+
+    def claim_next_inbox_event(
+        self,
+        *,
+        worker_id: str,
+        session_id: str | None = None,
+        lease_seconds: float = DEFAULT_INBOX_LEASE_SECONDS,
+        now_iso: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Atomically claim one eligible pending inbox event for an active session.
+
+        SQLite claiming provides exclusive worker ownership per claim, not guaranteed
+        exactly-once external side effects across crashes or lease expiry; downstream
+        side effects must independently be idempotent.
+        """
+        clean_worker = _require_worker_id(worker_id)
+        if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, (int, float)):
+            raise ValueError("lease_seconds must be a positive finite number.")
+        lease_f = float(lease_seconds)
+        if not math.isfinite(lease_f) or lease_f <= 0.0:
+            raise ValueError("lease_seconds must be a positive finite number.")
+
+        now_dt = _parse_utc_iso(now_iso, field_name="now_iso") if now_iso is not None else datetime.now(timezone.utc)
+        now_str = _format_utc_iso(now_dt)
+        expires_str = _format_utc_iso(now_dt + timedelta(seconds=lease_f))
+
+        with self._connect(immediate=True) as conn:
+            if session_id is not None:
+                candidate = conn.execute(
+                    """
+                    SELECT e.event_id
+                    FROM inbox_events e
+                    JOIN sessions s ON s.session_id = e.session_id
+                    WHERE s.status = 'active'
+                      AND e.session_id = ?
+                      AND e.status = 'pending'
+                      AND (e.next_retry_at IS NULL OR e.next_retry_at <= ?)
+                    ORDER BY COALESCE(e.next_retry_at, e.created_at) ASC, e.created_at ASC, e.rowid ASC
+                    LIMIT 1
+                    """,
+                    (session_id, now_str),
+                ).fetchone()
+            else:
+                candidate = conn.execute(
+                    """
+                    SELECT e.event_id
+                    FROM inbox_events e
+                    JOIN sessions s ON s.session_id = e.session_id
+                    WHERE s.status = 'active'
+                      AND e.status = 'pending'
+                      AND (e.next_retry_at IS NULL OR e.next_retry_at <= ?)
+                    ORDER BY COALESCE(e.next_retry_at, e.created_at) ASC, e.created_at ASC, e.rowid ASC
+                    LIMIT 1
+                    """,
+                    (now_str,),
+                ).fetchone()
+
+            if candidate is None:
+                return None
+
+            event_id = str(candidate["event_id"])
+            cursor = conn.execute(
+                """
+                UPDATE inbox_events
+                SET status = 'claimed',
+                    claim_owner = ?,
+                    claimed_at = ?,
+                    claim_expires_at = ?,
+                    attempt_count = attempt_count + 1,
+                    updated_at = ?
+                WHERE event_id = ?
+                  AND status = 'pending'
+                  AND EXISTS (
+                      SELECT 1 FROM sessions s
+                      WHERE s.session_id = inbox_events.session_id AND s.status = 'active'
+                  )
+                """,
+                (clean_worker, now_str, expires_str, now_str, event_id),
+            )
+            if cursor.rowcount != 1:
+                return None
+
+            claimed_row = conn.execute(
+                "SELECT * FROM inbox_events WHERE event_id = ?",
+                (event_id,),
+            ).fetchone()
+            assert claimed_row is not None
+            return self._row_to_inbox_event(claimed_row)
+
+    def complete_inbox_event(
+        self,
+        event_id: str,
+        *,
+        worker_id: str,
+        now_iso: str | None = None,
+    ) -> dict[str, Any]:
+        """Atomically mark a claimed event ``processed`` (idempotent on repeat completion)."""
+        clean_worker = _require_worker_id(worker_id)
+        now_str = _normalize_utc_iso(now_iso, field_name="now_iso")
+        stopped_error_msg: str | None = None
+
+        with self._connect(immediate=True) as conn:
+            row = conn.execute(
+                """
+                SELECT e.*, s.status AS session_status
+                FROM inbox_events e
+                JOIN sessions s ON s.session_id = e.session_id
+                WHERE e.event_id = ?
+                """,
+                (event_id,),
+            ).fetchone()
+            if row is None:
+                raise InboxEventNotFoundError(f"Unknown inbox event_id: {event_id!r}")
+
+            if row["status"] == "processed":
+                return {
+                    "event": self._row_to_inbox_event(row),
+                    "completed": False,
+                    "already_processed": True,
+                }
+
+            if row["session_status"] != "active" or row["status"] == "rejected":
+                if row["status"] in ("pending", "claimed"):
+                    conn.execute(
+                        """
+                        UPDATE inbox_events
+                        SET status = 'rejected',
+                            claim_owner = NULL,
+                            claimed_at = NULL,
+                            claim_expires_at = NULL,
+                            next_retry_at = NULL,
+                            last_error_code = COALESCE(last_error_code, 'session_stopped'),
+                            updated_at = ?
+                        WHERE event_id = ?
+                        """,
+                        (now_str, event_id),
+                    )
+                stopped_error_msg = (
+                    f"Session {row['session_id']!r} is not active; cannot complete inbox event {event_id!r}."
+                )
+            else:
+                if row["status"] != "claimed" or row["claim_owner"] != clean_worker:
+                    raise InboxEventStateError(
+                        f"Inbox event {event_id!r} cannot be completed by {clean_worker!r} "
+                        f"(status={row['status']!r}, claim_owner={row['claim_owner']!r})."
+                    )
+                cursor = conn.execute(
+                    """
+                    UPDATE inbox_events
+                    SET status = 'processed',
+                        processed_at = ?,
+                        claim_owner = NULL,
+                        claimed_at = NULL,
+                        claim_expires_at = NULL,
+                        next_retry_at = NULL,
+                        last_error_code = NULL,
+                        last_error = NULL,
+                        updated_at = ?
+                    WHERE event_id = ?
+                      AND status = 'claimed'
+                      AND claim_owner = ?
+                      AND EXISTS (
+                          SELECT 1 FROM sessions s
+                          WHERE s.session_id = inbox_events.session_id AND s.status = 'active'
+                      )
+                    """,
+                    (now_str, now_str, event_id, clean_worker),
+                )
+                if cursor.rowcount != 1:
+                    raise InboxEventStateError(f"Concurrent state change prevented completing {event_id!r}.")
+                updated_row = conn.execute(
+                    "SELECT * FROM inbox_events WHERE event_id = ?",
+                    (event_id,),
+                ).fetchone()
+                assert updated_row is not None
+                return {
+                    "event": self._row_to_inbox_event(updated_row),
+                    "completed": True,
+                    "already_processed": False,
+                }
+
+        assert stopped_error_msg is not None
+        raise SessionStoppedError(stopped_error_msg)
+
+    def _sanitize_inbox_error(
+        self,
+        *,
+        error_code: str,
+        error_message: str | None,
+        secrets: Sequence[str] = (),
+    ) -> tuple[str, str | None]:
+        raw_code = str(error_code).strip() if isinstance(error_code, str) else "processing_error"
+        clean_code = str(self._sanitize_value(raw_code or "processing_error", secrets=secrets)).strip()
+        clean_code = clean_code[:100] or "processing_error"
+        if error_message is None:
+            return clean_code, None
+        clean_msg = str(self._sanitize_value(str(error_message), secrets=secrets)).replace("\x00", "")
+        if len(clean_msg) > MAX_INBOX_ERROR_CHARS:
+            clean_msg = clean_msg[:MAX_INBOX_ERROR_CHARS]
+        return clean_code, clean_msg
+
+    def fail_inbox_event(
+        self,
+        event_id: str,
+        *,
+        worker_id: str,
+        error_code: str = "processing_error",
+        error_message: str | None = None,
+        retry_delay_seconds: float = 0.0,
+        now_iso: str | None = None,
+        secrets: Sequence[str] = (),
+    ) -> dict[str, Any]:
+        """Record a safe error and requeue to ``pending`` if bounded attempts remain, else ``failed``."""
+        clean_worker = _require_worker_id(worker_id)
+        if isinstance(retry_delay_seconds, bool) or not isinstance(retry_delay_seconds, (int, float)):
+            raise ValueError("retry_delay_seconds must be a finite non-negative number.")
+        delay_f = float(retry_delay_seconds)
+        if not math.isfinite(delay_f) or delay_f < 0.0:
+            raise ValueError("retry_delay_seconds must be a finite non-negative number.")
+
+        now_dt = _parse_utc_iso(now_iso, field_name="now_iso") if now_iso is not None else datetime.now(timezone.utc)
+        now_str = _format_utc_iso(now_dt)
+        clean_code, clean_msg = self._sanitize_inbox_error(
+            error_code=error_code,
+            error_message=error_message,
+            secrets=secrets,
+        )
+
+        with self._connect(immediate=True) as conn:
+            row = conn.execute(
+                """
+                SELECT e.*, s.status AS session_status
+                FROM inbox_events e
+                JOIN sessions s ON s.session_id = e.session_id
+                WHERE e.event_id = ?
+                """,
+                (event_id,),
+            ).fetchone()
+            if row is None:
+                raise InboxEventNotFoundError(f"Unknown inbox event_id: {event_id!r}")
+
+            if row["session_status"] != "active" or row["status"] == "rejected":
+                # Never allow a stopped/inactive session's event to return to pending.
+                conn.execute(
+                    """
+                    UPDATE inbox_events
+                    SET status = 'rejected',
+                        claim_owner = NULL,
+                        claimed_at = NULL,
+                        claim_expires_at = NULL,
+                        next_retry_at = NULL,
+                        last_error_code = ?,
+                        last_error = ?,
+                        updated_at = ?
+                    WHERE event_id = ?
+                    """,
+                    (clean_code, clean_msg, now_str, event_id),
+                )
+                updated_row = conn.execute(
+                    "SELECT * FROM inbox_events WHERE event_id = ?",
+                    (event_id,),
+                ).fetchone()
+                assert updated_row is not None
+                return {"event": self._row_to_inbox_event(updated_row), "outcome": "rejected"}
+
+            if row["status"] != "claimed" or row["claim_owner"] != clean_worker:
+                raise InboxEventStateError(
+                    f"Inbox event {event_id!r} cannot be failed by {clean_worker!r} "
+                    f"(status={row['status']!r}, claim_owner={row['claim_owner']!r})."
+                )
+
+            if int(row["attempt_count"]) < int(row["max_attempts"]):
+                next_status = "pending"
+                next_retry_str: str | None = _format_utc_iso(now_dt + timedelta(seconds=delay_f))
+                outcome = "requeued"
+            else:
+                next_status = "failed"
+                next_retry_str = None
+                outcome = "failed"
+
+            conn.execute(
+                """
+                UPDATE inbox_events
+                SET status = ?,
+                    claim_owner = NULL,
+                    claimed_at = NULL,
+                    claim_expires_at = NULL,
+                    next_retry_at = ?,
+                    last_error_code = ?,
+                    last_error = ?,
+                    updated_at = ?
+                WHERE event_id = ? AND status = 'claimed' AND claim_owner = ?
+                """,
+                (next_status, next_retry_str, clean_code, clean_msg, now_str, event_id, clean_worker),
+            )
+            updated_row = conn.execute(
+                "SELECT * FROM inbox_events WHERE event_id = ?",
+                (event_id,),
+            ).fetchone()
+            assert updated_row is not None
+            return {"event": self._row_to_inbox_event(updated_row), "outcome": outcome}
+
+    def reclaim_stale_inbox_events(
+        self,
+        *,
+        now_iso: str | None = None,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Recover expired ``claimed`` events after a worker crash without resetting attempt_count."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be an integer >= 1.")
+        now_str = _normalize_utc_iso(now_iso, field_name="now_iso")
+        recovered: list[dict[str, Any]] = []
+
+        with self._connect(immediate=True) as conn:
+            stale_rows = conn.execute(
+                """
+                SELECT e.event_id, e.attempt_count, e.max_attempts, s.status AS session_status
+                FROM inbox_events e
+                JOIN sessions s ON s.session_id = e.session_id
+                WHERE e.status = 'claimed'
+                  AND e.claim_expires_at IS NOT NULL
+                  AND e.claim_expires_at <= ?
+                ORDER BY e.claim_expires_at ASC, e.rowid ASC
+                LIMIT ?
+                """,
+                (now_str, limit),
+            ).fetchall()
+
+            for stale in stale_rows:
+                ev_id = str(stale["event_id"])
+                if stale["session_status"] != "active":
+                    conn.execute(
+                        """
+                        UPDATE inbox_events
+                        SET status = 'rejected',
+                            claim_owner = NULL,
+                            claimed_at = NULL,
+                            claim_expires_at = NULL,
+                            next_retry_at = NULL,
+                            last_error_code = COALESCE(last_error_code, 'session_stopped'),
+                            updated_at = ?
+                        WHERE event_id = ? AND status = 'claimed'
+                        """,
+                        (now_str, ev_id),
+                    )
+                elif int(stale["attempt_count"]) < int(stale["max_attempts"]):
+                    conn.execute(
+                        """
+                        UPDATE inbox_events
+                        SET status = 'pending',
+                            claim_owner = NULL,
+                            claimed_at = NULL,
+                            claim_expires_at = NULL,
+                            next_retry_at = ?,
+                            last_error_code = 'stale_claim_recovered',
+                            updated_at = ?
+                        WHERE event_id = ? AND status = 'claimed'
+                        """,
+                        (now_str, now_str, ev_id),
+                    )
+                else:
+                    conn.execute(
+                        """
+                        UPDATE inbox_events
+                        SET status = 'failed',
+                            claim_owner = NULL,
+                            claimed_at = NULL,
+                            claim_expires_at = NULL,
+                            next_retry_at = NULL,
+                            last_error_code = 'stale_claim_exhausted',
+                            updated_at = ?
+                        WHERE event_id = ? AND status = 'claimed'
+                        """,
+                        (now_str, ev_id),
+                    )
+                updated_row = conn.execute(
+                    "SELECT * FROM inbox_events WHERE event_id = ?",
+                    (ev_id,),
+                ).fetchone()
+                if updated_row is not None:
+                    recovered.append(self._row_to_inbox_event(updated_row))
+
+        return recovered
+
     def list_inbox_events(self, session_id: str) -> list[dict[str, Any]]:
         """List stored inbox events for a session."""
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM inbox_events WHERE session_id = ? ORDER BY created_at ASC",
+                "SELECT * FROM inbox_events WHERE session_id = ? ORDER BY created_at ASC, rowid ASC",
                 (session_id,),
             ).fetchall()
-            return [
-                {
-                    "event_id": r["event_id"],
-                    "session_id": r["session_id"],
-                    "event_type": r["event_type"],
-                    "payload": json.loads(r["payload_json"]),
-                    "status": r["status"],
-                    "created_at": r["created_at"],
-                    "processed_at": r["processed_at"],
-                }
-                for r in rows
-            ]
+            return [self._row_to_inbox_event(r) for r in rows]

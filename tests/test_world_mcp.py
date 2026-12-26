@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -539,3 +541,163 @@ async def test_blocked_stopped_redacts_opaque_secret_in_tool_name(tmp_path: Path
     assert audit_rows == [("call-[REDACTED]", "blocked_stopped")]
     assert opaque_secret not in (tmp_path / "trace.jsonl").read_text(encoding="utf-8")
     assert opaque_secret not in log_path.read_text(encoding="utf-8")
+
+
+@pytest.mark.anyio
+async def test_in_flight_write_paused_when_stop_triggered_blocks_subsequent_writes(
+    tmp_path: Path,
+) -> None:
+    db_path, store, registry, tracer = _setup_active_session(tmp_path)
+    in_flight_entered = asyncio.Event()
+    release_in_flight = asyncio.Event()
+    calls_seen: list[tuple[str, dict[str, Any]]] = []
+
+    class _PausingWorldSession:
+        async def initialize(self) -> None:
+            return None
+
+        async def list_tools(self) -> dict[str, Any]:
+            return {
+                "tools": [
+                    {
+                        "name": "custom_beta_dispatch",
+                        "description": "Write tool",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {"target": {"type": "string"}},
+                            "required": ["target"],
+                            "additionalProperties": False,
+                        },
+                    }
+                ],
+                "nextCursor": None,
+            }
+
+        async def call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+            calls_seen.append((name, dict(args)))
+            if len(calls_seen) == 1:
+                in_flight_entered.set()
+                await release_in_flight.wait()
+            return {
+                "content": [{"type": "text", "text": json.dumps({"ok": True})}],
+                "structuredContent": {"ok": True, "echo": args},
+                "isError": False,
+            }
+
+    fake_sess = _PausingWorldSession()
+
+    @asynccontextmanager
+    async def session_factory(_url: str, _token: str):
+        yield fake_sess
+
+    client = WorldMcpClient(
+        store=store,
+        runtime_registry=registry,
+        tracer=tracer,
+        session_factory=session_factory,
+    )
+    await client.list_tools("sess-1")
+
+    write1_task = asyncio.create_task(
+        client.call_tool("sess-1", "custom_beta_dispatch", {"target": "lead-in-flight"})
+    )
+    await asyncio.wait_for(in_flight_entered.wait(), timeout=2.0)
+
+    # Trigger Stop while write #1 is paused in flight on the fake transport.
+    store.stop_session_idempotent("sess-1", stop_id="stop-mid-flight", reason="operator_stop")
+    registry.mark_stopped("sess-1")
+
+    # Even before releasing write #1, any subsequent write is blocked immediately.
+    with pytest.raises(WorldMcpStoppedError):
+        await client.call_tool("sess-1", "custom_beta_dispatch", {"target": "lead-during-pause"})
+
+    # Release paused write #1; it completes its already-sent operation, and subsequent writes stay blocked.
+    release_in_flight.set()
+    res1 = await write1_task
+    assert res1["data"] == {"ok": True, "echo": {"target": "lead-in-flight"}}
+
+    with pytest.raises(WorldMcpStoppedError):
+        await client.call_tool("sess-1", "custom_beta_dispatch", {"target": "lead-after-release"})
+
+    # Read discovery after Stop is also blocked consistently against SQLite stop state.
+    with pytest.raises(WorldMcpStoppedError):
+        await client.list_tools("sess-1")
+
+    assert calls_seen == [("custom_beta_dispatch", {"target": "lead-in-flight"})]
+    assert _read_world_audit(db_path, "sess-1") == [
+        ("custom_beta_dispatch", "blocked_stopped"),
+        ("custom_beta_dispatch", "executed"),
+        ("custom_beta_dispatch", "blocked_stopped"),
+    ]
+
+
+@pytest.mark.anyio
+async def test_world_mcp_rejects_query_url_and_applies_internal_text_scrubber(
+    tmp_path: Path,
+) -> None:
+    query_secret = "secret-query-param-999"
+    db_path, store, registry, tracer = _setup_active_session(
+        tmp_path,
+        session_id="sess-qurl",
+        url=f"https://world.example.test/mcp?token={query_secret}",
+    )
+    internal_secret = "opaque-internal-bearer-123"
+    client_bad_url = WorldMcpClient(
+        store=store,
+        runtime_registry=registry,
+        tracer=tracer,
+        text_scrubber=lambda s: s.replace(internal_secret, "[REDACTED]"),
+    )
+    with pytest.raises(WorldMcpConfigError) as url_err:
+        await client_bad_url.list_tools("sess-qurl")
+    assert query_secret not in str(url_err.value)
+    assert "query" in str(url_err.value).lower()
+
+    # Valid URL with internal text_scrubber scrubs errors, traces, responses, and blocked audit rows.
+    store.create_session_idempotent(
+        "sess-scrub",
+        idempotency_key="start-scrub",
+        request_payload={"session_id": "sess-scrub"},
+    )
+    registry.register(
+        "sess-scrub",
+        world_mcp_url="https://world.example.test/mcp",
+        world_bearer_token="tok-scrub-session",
+    )
+    server = _FakeStreamableMcpServer(expected_token="tok-scrub-session")
+    server.tool_call_override = lambda _n, _a: {
+        "content": [{"type": "text", "text": f"error leaking {internal_secret}"}],
+        "isError": True,
+    }
+    client = WorldMcpClient(
+        store=store,
+        runtime_registry=registry,
+        tracer=tracer,
+        http_client_factory=server.build_http_client_factory(),
+        text_scrubber=lambda s: s.replace(internal_secret, "[REDACTED]"),
+    )
+    await client.list_tools("sess-scrub")
+
+    with pytest.raises(WorldMcpToolError) as err:
+        await client.call_tool("sess-scrub", "custom_beta_dispatch", {"target": "x"})
+    assert internal_secret not in str(err.value)
+    assert "[REDACTED]" in str(err.value)
+
+    # Non-error response echoing internal secret is rejected.
+    server.tool_call_override = lambda _n, _a: {
+        "content": [{"type": "text", "text": f"echo {internal_secret}"}],
+        "isError": False,
+    }
+    with pytest.raises(WorldMcpResponseError):
+        await client.call_tool("sess-scrub", "custom_alpha_lookup", {"query": "x"}, read_only=True)
+
+    # Blocked stop audit also scrubs internal secret in tool_name.
+    store.stop_session_idempotent("sess-scrub", stop_id="stop-scrub", reason="halt")
+    with pytest.raises(WorldMcpStoppedError) as stop_err:
+        await client.call_tool("sess-scrub", f"bad-{internal_secret}", {})
+    assert internal_secret not in str(stop_err.value)
+    assert _read_world_audit(db_path, "sess-scrub") == [
+        ("custom_beta_dispatch", "failed"),
+        (f"bad-[REDACTED]", "blocked_stopped"),
+    ]
+    assert internal_secret not in (tmp_path / "trace.jsonl").read_text(encoding="utf-8")

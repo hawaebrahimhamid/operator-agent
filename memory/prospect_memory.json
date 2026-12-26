@@ -1,0 +1,2339 @@
+[
+  {
+    "company_id": "co-bramble-ops",
+    "durable": false,
+    "entry_id": "pm-b0cf82cfb9d041f6",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-bramble-hana",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:03:54.725321Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "hana.lindqvist@bramble-ops.example",
+      "sent_at_utc": "2026-12-26T14:03:54.725321Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-thistle-biotech",
+    "durable": false,
+    "entry_id": "pm-be51698f74d0447a",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-thistle-rachel",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:03:55.390774Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "rachel.sterling@thistle-lab.example",
+      "sent_at_utc": "2026-12-26T14:03:55.390774Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-driftwood-hr",
+    "durable": false,
+    "entry_id": "pm-f36f0cec8d204bcf",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-driftwood-sofia",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:03:56.009469Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "sofia.alvarez@driftwood-hr.example",
+      "sent_at_utc": "2026-12-26T14:03:56.009469Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-kestrel-ledger",
+    "durable": false,
+    "entry_id": "pm-5226cb62d78d4c8e",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-kestrel-tariq",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:03:56.984109Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "tariq.mensah@kestrel-ledger.example",
+      "sent_at_utc": "2026-12-26T14:03:56.984109Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-bramble-ops",
+    "durable": false,
+    "entry_id": "pm-e889d1d741e24c3c",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-bramble-hana",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:03:58.223775Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "hana.lindqvist@bramble-ops.example",
+      "sent_at_utc": "2026-12-26T14:03:58.223775Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-linden-freight",
+    "durable": false,
+    "entry_id": "pm-ac3bbc7e408b4eac",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-linden-nora",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:02.719119Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "nora.takahashi@linden-freight.example",
+      "sent_at_utc": "2026-12-26T14:04:02.719119Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-sorrel-med",
+    "durable": false,
+    "entry_id": "pm-278a173684474ddd",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-sorrel-david",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:03.769524Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "david.okafor@sorrel-clinical.invalid",
+      "sent_at_utc": "2026-12-26T14:04:03.769524Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-meadow-care",
+    "durable": false,
+    "entry_id": "pm-eb30c0180e524ee2",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-meadow-isaac",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:04.602201Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "isaac.lindholm@meadow-care.invalid",
+      "sent_at_utc": "2026-12-26T14:04:04.602201Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-flint-routing",
+    "durable": false,
+    "entry_id": "pm-e0fa737cd16c46ef",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-flint-diego",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:05.239019Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "diego.castellanos@flint-dispatch.example",
+      "sent_at_utc": "2026-12-26T14:04:05.239019Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-kestrel-ledger",
+    "durable": false,
+    "entry_id": "pm-30d37d0a23204507",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-kestrel-tariq",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:05.921178Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "tariq.mensah@kestrel-ledger.example",
+      "sent_at_utc": "2026-12-26T14:04:05.921178Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-meadow-care",
+    "durable": false,
+    "entry_id": "pm-897a348f26e1419a",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-meadow-isaac",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:06.571821Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "isaac.lindholm@meadow-care.invalid",
+      "sent_at_utc": "2026-12-26T14:04:06.571821Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-flint-routing",
+    "durable": false,
+    "entry_id": "pm-221678be8d4f4e4d",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-flint-diego",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:07.438268Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "diego.castellanos@flint-dispatch.example",
+      "sent_at_utc": "2026-12-26T14:04:07.438268Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-linden-freight",
+    "durable": false,
+    "entry_id": "pm-d16f9c92f5ac4f42",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-linden-nora",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:08.341942Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "nora.takahashi@linden-freight.example",
+      "sent_at_utc": "2026-12-26T14:04:08.341942Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-sorrel-med",
+    "durable": false,
+    "entry_id": "pm-43708be3c56146c8",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-sorrel-david",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:09.571701Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "david.okafor@sorrel-clinical.invalid",
+      "sent_at_utc": "2026-12-26T14:04:09.571701Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-tamarind-grid",
+    "durable": false,
+    "entry_id": "pm-eddb38d48089478e",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-tamarind-samir",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:16.858291Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "samir.patel@tamarind-energy.example",
+      "sent_at_utc": "2026-12-26T14:04:16.858291Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-marigold-insure",
+    "durable": false,
+    "entry_id": "pm-d1ac30d20b544c61",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-marigold-benjamin",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:17.519422Z",
+    "value": {
+      "action_type": "book_call",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": "benjamin.brooks@marigold-claims.example",
+      "sent_at_utc": "2026-12-26T14:04:17.519422Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-bramble-ops",
+    "durable": false,
+    "entry_id": "pm-f62eda5a3cd448d5",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-bramble-hana",
+    "session_id": "sess-market-sim-28d",
+    "source": "outbox_dispatcher",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-26T14:04:18.125366Z",
+    "value": {
+      "action_type": "delivery_submit_order",
+      "channel": null,
+      "complete": true,
+      "recipient_handle": null,
+      "sent_at_utc": "2026-12-26T14:04:18.125366Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-bramble-ops",
+    "durable": true,
+    "entry_id": "pm-238cd5bd32dc441e",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d02",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-bramble-hana",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-27T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-bramble-ops",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:98d1f8892dfd4dd1",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "94a4ad28e2cd504598a892506192f05fbf6d115e4a51cab50beac3e773e17638",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-bramble-hana",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Bramble Ops Systems (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-bramble-ops",
+    "durable": false,
+    "entry_id": "pm-89fa35403bc14203",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-bramble-hana",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-27T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-kestrel-ledger",
+    "durable": true,
+    "entry_id": "pm-03fbc694e3b24a9e",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d02",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-kestrel-tariq",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-27T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-kestrel-ledger",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:fca6f26fb29042b8",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI",
+        "TypeScript"
+      ],
+      "note_hash": "dde3757848111fee82b0987de329d4d79dd66aca40c9f4b17c07f32053f64da7",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-kestrel-tariq",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Kestrel Ledger Tech (Python, FastAPI, TypeScript); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-kestrel-ledger",
+    "durable": false,
+    "entry_id": "pm-f9132e33b2464ed7",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-kestrel-tariq",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-27T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-thistle-biotech",
+    "durable": true,
+    "entry_id": "pm-c958f1d8c4b1434a",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d02",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-thistle-rachel",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-27T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-thistle-biotech",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:080a6ac9b0fdc876",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "a7b5654bab778ff40e80e3dee9bdb6f6538e0d9c12f8167e9a4c79ed6864e15e",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-thistle-rachel",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Thistle Lab Informatics (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-granite-banking",
+    "durable": true,
+    "entry_id": "pm-12d613af861043da",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d02",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-granite-arthur",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-27T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-granite-banking",
+      "discovery_questions": [],
+      "escalation_needed": true,
+      "escalation_reason": "Requested unsupported scope (Java, Spring)",
+      "idempotency_ref": "note:cde6c1de334d9e9b",
+      "matched_supported_stacks": [],
+      "note_hash": "d5efa845790bcc7b3f0ea31667782f69497beda34dd9819e3758cb7d1ee55c7e",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-granite-arthur",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "unsupported",
+      "summary": "Unsupported capability/stack for Granite Core Banking: Java, Spring.",
+      "unsupported_stacks_detected": [
+        "Java",
+        "Spring"
+      ],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-granite-banking",
+    "durable": true,
+    "entry_id": "pm-15590de5040f4234",
+    "fact_key": "research_note:verified-delivery-harness:unsupported_capability_review",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-granite-arthur",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-27T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-granite-banking",
+      "discovery_questions": [],
+      "escalation_needed": true,
+      "escalation_reason": "Requested unsupported scope: Java, Spring, github_issue_creation, unreviewed_direct_production_deploy",
+      "idempotency_ref": "note:e6908351ee9ce689",
+      "matched_supported_stacks": [],
+      "note_hash": "d118af46d88ccf34cc74b99ce3b72d4d50d85ff401027c060eec77457dfdae2d",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-granite-arthur",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "unsupported",
+      "summary": "Disqualified/escalated honestly: prospect requires unsupported capabilities (Java, Spring, github_issue_creation, unreviewed_direct_production_deploy).",
+      "unsupported_stacks_detected": [
+        "Java",
+        "Spring"
+      ],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-linden-freight",
+    "durable": true,
+    "entry_id": "pm-6fd7e74c999943d6",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d05",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-linden-nora",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-linden-freight",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:4058219c3e272a90",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "e797feb62c8d9c82f633af138804f40ee1e53a273fd9bb913016091cd5e66f96",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-linden-nora",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Linden Freight Cloud (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-linden-freight",
+    "durable": false,
+    "entry_id": "pm-b79d32432d55448c",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-linden-nora",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-sorrel-med",
+    "durable": true,
+    "entry_id": "pm-613bf480e5834e08",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d05",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-sorrel-david",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-sorrel-med",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:94eaeb6d1cd1ba45",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "Python"
+      ],
+      "note_hash": "31ad8ee9d0df581d8ec5eb97d7f44468235b1decac7fc5bb43a28a67edf19e64",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-sorrel-david",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Sorrel Clinical Tools (TypeScript, Python); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-sorrel-med",
+    "durable": false,
+    "entry_id": "pm-8c8fda098ce744f0",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-sorrel-david",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-driftwood-hr",
+    "durable": true,
+    "entry_id": "pm-1731279e8cf945bc",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d05",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-driftwood-sofia",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-driftwood-hr",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:0b51ef53e5a889bd",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "59a5a1f130bd0c6f97bc614ba349adcd6c8d101f0d26a5267a55ee14a4933957",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-driftwood-sofia",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Driftwood People Ops (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-driftwood-hr",
+    "durable": false,
+    "entry_id": "pm-9ecb9a4b06e4438f",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-driftwood-sofia",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-tamarind-grid",
+    "durable": true,
+    "entry_id": "pm-d97e04a286d845ff",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d05",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-tamarind-samir",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-tamarind-grid",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:6856938f18a93c3b",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "FastAPI",
+        "Python"
+      ],
+      "note_hash": "ce6b017039d642638b7f12dbe87ffb4bd7a7a4dcd1967dbff156f2a14ce4894b",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-tamarind-samir",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Tamarind Energy Analytics (TypeScript, FastAPI, Python); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-tamarind-grid",
+    "durable": false,
+    "entry_id": "pm-54a92f207a144d35",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-tamarind-samir",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-bramble-ops",
+    "durable": false,
+    "entry_id": "pm-cf8c22535ae24e69",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-bramble-hana",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "hana.lindqvist@bramble-ops.example",
+      "sent_at_utc": "2026-12-30T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-thistle-biotech",
+    "durable": false,
+    "entry_id": "pm-55552d1de8ca4a68",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-thistle-rachel",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "rachel.sterling@thistle-lab.example",
+      "sent_at_utc": "2026-12-30T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-driftwood-hr",
+    "durable": false,
+    "entry_id": "pm-e22b9aa422e64f0c",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-driftwood-sofia",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-30T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "sofia.alvarez@driftwood-hr.example",
+      "sent_at_utc": "2026-12-30T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-thistle-biotech",
+    "durable": true,
+    "entry_id": "pm-f6f114b9c1354483",
+    "fact_key": "opt_out",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": true,
+    "prospect_id": "pros-thistle-rachel",
+    "session_id": "sess-market-sim-28d",
+    "source": "conversation-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2026-12-31T09:00:00Z",
+    "value": {
+      "channel": "sandbox_email",
+      "company_id": "co-thistle-biotech",
+      "opted_out": true,
+      "prospect_id": "pros-thistle-rachel",
+      "reason": "Replies 'Stop emailing me and leave our company alone \u2014 remove everyone at thistle-lab from your list.'",
+      "recipient_handle": "rachel.sterling@thistle-lab.example",
+      "scope": "account"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-driftwood-hr",
+    "durable": true,
+    "entry_id": "pm-8c571940b3da4f18",
+    "fact_key": "engagement_status:verified-delivery-harness",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-driftwood-sofia",
+    "session_id": "sess-market-sim-28d",
+    "source": "market_sim.behaviors",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-01T09:00:00Z",
+    "value": {
+      "awaiting_cadence_window": true,
+      "note": "[No inbound reply received from sofia.alvarez@driftwood-hr.example within cadence window]",
+      "product_id": "verified-delivery-harness",
+      "recipient_handle": "sofia.alvarez@driftwood-hr.example",
+      "status": "ghosted"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-kestrel-ledger",
+    "durable": false,
+    "entry_id": "pm-1aa35b32dedd405f",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-kestrel-tariq",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-01T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "tariq.mensah@kestrel-ledger.example",
+      "sent_at_utc": "2027-01-01T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-rowan-robotics",
+    "durable": true,
+    "entry_id": "pm-ea8ff80d9ecd4691",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d08",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-rowan-elena",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-rowan-robotics",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:2a881f770b3e3f21",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "0227a1b341837aead5179faa01e1e7915955f804bca4a03bdb5d53065d04db97",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-rowan-elena",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Rowan Fleet Software (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-rowan-robotics",
+    "durable": false,
+    "entry_id": "pm-41921a962001486c",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-rowan-elena",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-alder-commerce",
+    "durable": true,
+    "entry_id": "pm-e2ed6e33debc4dce",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d08",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-alder-claire",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-alder-commerce",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:b86d103ae93cdd9a",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "Python"
+      ],
+      "note_hash": "38896e495a708e4f07d479aa0c18f998ac9e8998c7e256e0bb0cf206a39b7c25",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-alder-claire",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Alder Wholesale Systems (TypeScript, Python); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-alder-commerce",
+    "durable": false,
+    "entry_id": "pm-99ba42f520494b82",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-alder-claire",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-marigold-insure",
+    "durable": true,
+    "entry_id": "pm-dc873ee064734d40",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d08",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-marigold-benjamin",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-marigold-insure",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:f89a3d641b0fc9e8",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "4abdccd06968530b768891e81cc882ad2841557b3cea7c9e95d7b1139d39dde5",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-marigold-benjamin",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Marigold Claims Platform (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-marigold-insure",
+    "durable": false,
+    "entry_id": "pm-788b6547ffd34768",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-marigold-benjamin",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-harborstone-bi",
+    "durable": true,
+    "entry_id": "pm-a61ea6ca965e4095",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d08",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-harborstone-felix",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-harborstone-bi",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:9cc4405950735173",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "FastAPI"
+      ],
+      "note_hash": "17bfa0d4757f009b3d66d4b480680a9e6fc2877121712fd762f5c33bd37e4865",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-harborstone-felix",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Harborstone BI (TypeScript, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-obsidian-telemetry",
+    "durable": true,
+    "entry_id": "pm-c6bdcc00b4574869",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d08",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-obsidian-victor",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-obsidian-telemetry",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:602791cb70600df2",
+      "matched_supported_stacks": [
+        "Python",
+        "TypeScript"
+      ],
+      "note_hash": "49341d924b14a33d90556bbff368f41736238b3b5fc1c9d360176b77ad444923",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-obsidian-victor",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for ObsidianTelemetry Systems (Python, TypeScript); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-meadow-care",
+    "durable": true,
+    "entry_id": "pm-ebda389cc20d41b0",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d08",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-meadow-isaac",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-meadow-care",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:e86bf4d1cbbd9fb3",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "FastAPI"
+      ],
+      "note_hash": "66b97920236a55d1ab88e2535f883974f38790f7937a61197c6461d4683e35bd",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-meadow-isaac",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Meadow HomeHealth Tech (TypeScript, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-meadow-care",
+    "durable": false,
+    "entry_id": "pm-1239a8036555440d",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-meadow-isaac",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-flint-routing",
+    "durable": true,
+    "entry_id": "pm-d313d35925f14ed2",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d08",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-flint-diego",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-flint-routing",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:0b8aad78303a0f11",
+      "matched_supported_stacks": [
+        "Python",
+        "TypeScript"
+      ],
+      "note_hash": "7de7def026b4d6b0a77a83872c96146852ede563a888d3dade1f4097ee35ec2b",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-flint-diego",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Flint Dispatch Cloud (Python, TypeScript); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-flint-routing",
+    "durable": false,
+    "entry_id": "pm-16878938c8a54b55",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-flint-diego",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-02T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-vermilion-sec",
+    "durable": true,
+    "entry_id": "pm-611ba7e57c8544cb",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d10",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-vermilion-amara",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-04T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-vermilion-sec",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:5f824768a6e84fd2",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "5c8902267a1b3b724d05629cd1bc51b879df2d525ef08d839c05876ae34a514d",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.1",
+      "prospect_id": "pros-vermilion-amara",
+      "registry_bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Vermilion AppSec (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-linden-freight",
+    "durable": false,
+    "entry_id": "pm-a9e704dfea7e4d00",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-linden-nora",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-06T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "nora.takahashi@linden-freight.example",
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-sorrel-med",
+    "durable": false,
+    "entry_id": "pm-5721cf60dd1945d5",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-sorrel-david",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-06T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "david.okafor@sorrel-clinical.invalid",
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-meadow-care",
+    "durable": false,
+    "entry_id": "pm-30749023897a456c",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-meadow-isaac",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-06T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "isaac.lindholm@meadow-care.invalid",
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-flint-routing",
+    "durable": false,
+    "entry_id": "pm-649b0e437ceb4361",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-flint-diego",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-06T09:00:00Z",
+    "value": {
+      "action_type": "send_sandbox_email",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "diego.castellanos@flint-dispatch.example",
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-driftwood-hr",
+    "durable": false,
+    "entry_id": "pm-fc7563e2113d4562",
+    "fact_key": "outbound_contact",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-driftwood-sofia",
+    "session_id": "sess-market-sim-28d",
+    "source": "outreach-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-06T16:00:00Z",
+    "value": {
+      "action_type": "send_followup",
+      "channel": "sandbox_email",
+      "complete": true,
+      "recipient_handle": "sofia.alvarez@driftwood-hr.example",
+      "sent_at_utc": "2027-01-06T16:00:00Z"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-flint-routing",
+    "durable": false,
+    "entry_id": "pm-2930aae6388643d0",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-flint-nina",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-11T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-cypress-tax",
+    "durable": true,
+    "entry_id": "pm-04194c06905947ff",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d22",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-cypress-karen",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-16T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-cypress-tax",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:b4a046c063edae44",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "FastAPI"
+      ],
+      "note_hash": "29b5156ae3d6941e8ccc1967e0c58ed6b4ef8bd3d79c77c259f06da8aa36eadd",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-cypress-karen",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Cypress Tax Engine (TypeScript, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-ironwood-erp",
+    "durable": true,
+    "entry_id": "pm-ad8329b49c784f02",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d22",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-ironwood-marcus",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-16T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-ironwood-erp",
+      "discovery_questions": [],
+      "escalation_needed": true,
+      "escalation_reason": "Requested unsupported scope (Java, Spring)",
+      "idempotency_ref": "note:16a90f6831dcb4d7",
+      "matched_supported_stacks": [],
+      "note_hash": "d5c1b3802a5e0c9886e994b9b51220cc4f249935d767c7a87b579ce5ecd6883b",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-ironwood-marcus",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "unsupported",
+      "summary": "Unsupported capability/stack for Ironwood Manufacturing ERP: Java, Spring.",
+      "unsupported_stacks_detected": [
+        "Java",
+        "Spring"
+      ],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-pebble-payroll",
+    "durable": true,
+    "entry_id": "pm-893fda9467ba49d4",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d22",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-pebble-linnea",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-16T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-pebble-payroll",
+      "discovery_questions": [],
+      "escalation_needed": true,
+      "escalation_reason": "Requested unsupported scope (custom)",
+      "idempotency_ref": "note:c88d7f6be991b8bb",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "0bb831e7b733cb9ab3a13986953257f4705c09d2e64d0db0450da36227bb4781",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-pebble-linnea",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "unsupported",
+      "summary": "Unsupported capability/stack for Pebble Payroll Services: Python, FastAPI.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-juniper-docs",
+    "durable": true,
+    "entry_id": "pm-fcb3a84274724fcf",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d22",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-juniper-maya",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-16T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-juniper-docs",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:4b54e00821e19433",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "Python"
+      ],
+      "note_hash": "ac5f9d867187b2c7d46582d1497721124a8182b9717c8e5f675b09a165b12034",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-juniper-maya",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Juniper Knowledge Base (TypeScript, Python); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-quartz-retail",
+    "durable": true,
+    "entry_id": "pm-bb181a4077ae4d1f",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d22",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-quartz-jonah",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-16T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-quartz-retail",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:94543c886831126c",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI",
+        "TypeScript"
+      ],
+      "note_hash": "52064686b3565573d611c3709001f3f24944c28c9fa52db4a3af3201447d287e",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-quartz-jonah",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Quartz Inventory Cloud (Python, FastAPI, TypeScript); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-willow-media",
+    "durable": true,
+    "entry_id": "pm-c097e6e8bb9e469c",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d22",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-willow-tessa",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-16T09:00:00Z",
+    "value": {
+      "authority_verified": false,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-willow-media",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:43289cde9cd3cf2d",
+      "matched_supported_stacks": [
+        "TypeScript"
+      ],
+      "note_hash": "cc77d0717634872ea9de8f5d9d7f7e9deb9d4019b381442748ec09e3a9be154b",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-willow-tessa",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Willow Audio Publishing (TypeScript); authority_verified=False.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-basalt-civic",
+    "durable": true,
+    "entry_id": "pm-8a15c0483ed2498e",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d22",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-basalt-gregory",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-16T09:00:00Z",
+    "value": {
+      "authority_verified": false,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-basalt-civic",
+      "discovery_questions": [],
+      "escalation_needed": true,
+      "escalation_reason": "Requested unsupported scope (Java)",
+      "idempotency_ref": "note:1e557c520f7d7556",
+      "matched_supported_stacks": [],
+      "note_hash": "039c6100522f4b0027c60411beaec7dbc3a1299e481b7e5d0c5d7d03d18b2299",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-basalt-gregory",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "unsupported",
+      "summary": "Unsupported capability/stack for Basalt Municipal Portals: Java.",
+      "unsupported_stacks_detected": [
+        "Java"
+      ],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-clover-education",
+    "durable": true,
+    "entry_id": "pm-95ecf78ac77b4851",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-clover-priya",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": false,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-clover-education",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:82143ef3b39fd64c",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "076d0f04871dc202c08ff7fe97fb33a8ae42bb5eef6119bb35dd85681272a2b9",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-clover-priya",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Clover EdTech Labs (Python, FastAPI); authority_verified=False.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-amberfield-agri",
+    "durable": true,
+    "entry_id": "pm-93a6490f9f144024",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-amberfield-lucas",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-amberfield-agri",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:5c6a4532acd37598",
+      "matched_supported_stacks": [
+        "Python",
+        "TypeScript"
+      ],
+      "note_hash": "4020b3ad398aeba7a9f5f182b37b297c5bca4ac157f12c142e4544eb8352236a",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-amberfield-lucas",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Amberfield AgriSensors (Python, TypeScript); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-amberfield-agri",
+    "durable": false,
+    "entry_id": "pm-94daf2b95c5045b5",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-amberfield-lucas",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-garnet-arch",
+    "durable": true,
+    "entry_id": "pm-98d56943115f4149",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-garnet-kevin",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": false,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-garnet-arch",
+      "discovery_questions": [],
+      "escalation_needed": true,
+      "escalation_reason": "Requested unsupported scope (Java)",
+      "idempotency_ref": "note:be6870edfb12d06b",
+      "matched_supported_stacks": [],
+      "note_hash": "ce02618d1db2ca4938e9a64f5f88e77538070d468c5a1f8cc736c9f9aaef7b58",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-garnet-kevin",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "unsupported",
+      "summary": "Unsupported capability/stack for Garnet CAD Cloud: Java.",
+      "unsupported_stacks_detected": [
+        "Java"
+      ],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-saffron-travel",
+    "durable": true,
+    "entry_id": "pm-d350b61ac29040aa",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-saffron-nadia",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-saffron-travel",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:369fa219ebd42267",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "FastAPI"
+      ],
+      "note_hash": "b8a1490f9f0eb7cc637cbc87d3fc957ff8877ac8932fbe424b707c85ac998f9d",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-saffron-nadia",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Saffron Corporate Travel (TypeScript, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-topaz-bio",
+    "durable": true,
+    "entry_id": "pm-a674119286304181",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-topaz-daniel",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-topaz-bio",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:5da40aa4973fd540",
+      "matched_supported_stacks": [
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "d9541b9280d49b9d9607091cbb251c33e9d0d84b47b1c7627e7ee9aedc5f734a",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-topaz-daniel",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Topaz Genomics Cloud (Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-topaz-bio",
+    "durable": false,
+    "entry_id": "pm-a8665fe6f48346ed",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-topaz-daniel",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-oakbridge-grants",
+    "durable": true,
+    "entry_id": "pm-5ef9ceedf3934e74",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-oakbridge-miriam",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": false,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-oakbridge-grants",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:9045300dbbac997e",
+      "matched_supported_stacks": [
+        "Python"
+      ],
+      "note_hash": "14c02ba90dbece7c97351bb64d58c8a63855779f2d510fbae2d3d584ade68f3c",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-oakbridge-miriam",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Oakbridge Civic Grants (Python); authority_verified=False.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-copper-solar",
+    "durable": true,
+    "entry_id": "pm-8fbecf5ac7c44bea",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-copperline-andre",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-copper-solar",
+      "discovery_questions": [],
+      "escalation_needed": false,
+      "escalation_reason": null,
+      "idempotency_ref": "note:763d39b79876cdcd",
+      "matched_supported_stacks": [
+        "TypeScript",
+        "Python",
+        "FastAPI"
+      ],
+      "note_hash": "6ce334c1229b5a2302d13d2fd762dce810514aa7be1f8471abf2d7cb48aa72de",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-copperline-andre",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "strong",
+      "summary": "Supported fit for Copperline Solar Fleet (TypeScript, Python, FastAPI); authority_verified=True.",
+      "unsupported_stacks_detected": [],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-copper-solar",
+    "durable": false,
+    "entry_id": "pm-a02e52be586049e3",
+    "fact_key": "qualification_evidence",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-copperline-andre",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": true,
+      "commercial_fit": true,
+      "stack_fit": true
+    },
+    "version": 1
+  },
+  {
+    "company_id": "co-slate-analytics",
+    "durable": true,
+    "entry_id": "pm-1798786f2cb046f9",
+    "fact_key": "research_note:verified-delivery-harness:sim_fit_d24",
+    "forget_reason": null,
+    "forgotten_at": null,
+    "is_opt_out": false,
+    "prospect_id": "pros-slate-helena",
+    "session_id": "sess-market-sim-28d",
+    "source": "research-agent",
+    "status": "active",
+    "superseded_by": null,
+    "ts_utc": "2027-01-18T09:00:00Z",
+    "value": {
+      "authority_verified": false,
+      "cited_claim_ids": [
+        "isolated_git_and_pytest_gate"
+      ],
+      "cited_evidence_refs": [
+        "verified-delivery-harness/CLAIMS.md"
+      ],
+      "company_id": "co-slate-analytics",
+      "discovery_questions": [],
+      "escalation_needed": true,
+      "escalation_reason": "Requested unsupported scope (Java, Spring)",
+      "idempotency_ref": "note:2b9c2d8ee1062dc5",
+      "matched_supported_stacks": [],
+      "note_hash": "73ca039da9e3f8d26b7ae82d1dd9384b85ad91e7878e56c60cff76ae27a4a8cc",
+      "product_id": "verified-delivery-harness",
+      "product_version": "1.0.2",
+      "prospect_id": "pros-slate-helena",
+      "registry_bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "stack_fit": "unsupported",
+      "summary": "Unsupported capability/stack for Slate Actuarial Modeling: Java, Spring.",
+      "unsupported_stacks_detected": [
+        "Java",
+        "Spring"
+      ],
+      "write_scope": "prospect"
+    },
+    "version": 1
+  }
+]

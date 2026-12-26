@@ -365,3 +365,85 @@ async def test_errors_hook_failures_and_relay_worker_scrub_opaque_secrets(
         dump = "\n".join(conn.iterdump())
     assert FAKE_OPAQUE_SECRET not in dump
     assert "opaque-relay-key-777" not in dump
+
+
+@pytest.mark.anyio
+async def test_retired_opaque_secrets_redacted_after_rotation_stop_and_revoke(
+    tmp_path: Path,
+) -> None:
+    from contextlib import closing
+
+    old_tok = "opaque-rotated-old-111"
+    new_tok = "opaque-rotated-new-222"
+    stopped_tok = "opaque-stopped-tok-333"
+    revoked_tok = "opaque-revoked-tok-444"
+
+    db_path = tmp_path / "retired_sec.db"
+    trace_path = tmp_path / "retired_sec.jsonl"
+    log_path = tmp_path / "retired_sec.log"
+
+    reg = RuntimeStateRegistry()
+    log = configure_logging(level="INFO", log_file=log_path, secret_provider=reg.all_secret_values)
+    store = OperatorStore(db_path, secret_provider=reg.all_secret_values)
+    tracer = JsonlTracer(trace_path, secret_provider=reg.all_secret_values)
+    core = OperatorContractCore(store=store, runtime_registry=reg, tracer=tracer)
+
+    for sid, tok in (("s-rot", old_tok), ("s-stop", stopped_tok), ("s-rev", revoked_tok)):
+        await core.dispatch(
+            "start_session",
+            {
+                "session_id": sid,
+                "idempotency_key": f"start-{sid}",
+                "world_mcp_url": "https://world.example.test/world",
+                "world_bearer_token": tok,
+            },
+        )
+
+    # Rotate s-rot, stop s-stop, and revoke s-rev.
+    reg.register(
+        "s-rot",
+        world_mcp_url="https://world.example.test/world",
+        world_bearer_token=new_tok,
+    )
+    await core.dispatch("stop", {"session_id": "s-stop", "stop_id": "stop-s2", "reason": "halt"})
+    reg.revoke_session("s-rev")
+
+    # Retired values must never appear in get(), safe summaries, or repr(), yet still scrub everywhere.
+    assert reg.get("s-rot") is not None and reg.get("s-rot").secret_values() == (new_tok,)  # type: ignore[union-attr]
+    assert reg.get("s-rev") is None
+    assert old_tok not in repr(reg)
+
+    await core.dispatch(
+        "deliver",
+        {
+            "session_id": "s-rot",
+            "event_id": "ev-after-rot",
+            "event_type": "mail.reply",
+            "payload": {
+                "note": f"saw {old_tok} {new_tok} {stopped_tok} {revoked_tok}",
+                "safe": "preserved",
+            },
+        },
+    )
+    log.warning("late log %s %s %s", old_tok, stopped_tok, revoked_tok)
+    tracer.record(
+        run_id="s-rot",
+        trigger="audit",
+        agent="audit_agent",
+        context_summary=f"ctx {old_tok} {stopped_tok}",
+        action="audit.retired",
+        reason=f"revoked {revoked_tok}",
+    )
+
+    log_text = log_path.read_text(encoding="utf-8")
+    trace_text = trace_path.read_text(encoding="utf-8")
+    with closing(sqlite3.connect(db_path)) as conn:
+        db_dump = "\n".join(conn.iterdump())
+
+    for sec in (old_tok, new_tok, stopped_tok, revoked_tok):
+        assert sec not in log_text
+        assert sec not in trace_text
+        assert sec not in db_dump
+    assert "preserved" in db_dump
+    assert "[REDACTED]" in log_text
+    assert "[REDACTED]" in trace_text

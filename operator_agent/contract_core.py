@@ -38,7 +38,15 @@ logger = logging.getLogger(__name__)
 
 OPERATOR_CONTRACT_ID = "operator"
 OPERATOR_CONTRACT_VERSION = "1.0.0"
+OPERATOR_DESCRIBE_CONTRACT_VERSION = "1"
+OPERATOR_REGISTERED_CONTRACT_VERSION = "1.1.0"
+SUPPORTED_CONTRACT_VERSIONS = frozenset(
+    {OPERATOR_CONTRACT_VERSION, OPERATOR_REGISTERED_CONTRACT_VERSION}
+)
 OPERATOR_CONTRACT_IDENTITY = f"{OPERATOR_CONTRACT_ID}@{OPERATOR_CONTRACT_VERSION}"
+OPERATOR_SERVICE_NAME = "operator-agent"
+OPERATOR_SERVICE_VERSION = "0.1.0"
+DELIVER_ALLOWED_STATUSES = frozenset({"handled", "accepted", "deferred", "ignored"})
 OPERATOR_TOOLS: tuple[str, ...] = (
     "describe",
     "start_session",
@@ -132,6 +140,31 @@ def _first_non_empty_str(mapping: Mapping[str, Any], keys: tuple[str, ...]) -> t
     return None, None
 
 
+def _resolve_session_id(
+    arguments: Mapping[str, Any],
+    *,
+    tool_name: str,
+    fallback_session_id: str | None = None,
+    fallback_tag: str = "session_id<-relay.run_id",
+) -> tuple[str, str | None]:
+    has_explicit = ("session_id" in arguments) or ("run_id" in arguments)
+    session_id, sid_key = _first_non_empty_str(arguments, ("session_id", "run_id"))
+    if session_id is not None:
+        _require_non_empty_str(session_id, field_name=sid_key or "session_id")
+        provisional_tag = None if sid_key == "session_id" else f"session_id<-{sid_key}"
+        return session_id, provisional_tag
+    if has_explicit:
+        raise ContractValidationError(
+            f"{tool_name} requires a non-empty 'session_id' (or provisional alias 'run_id')."
+        )
+    if fallback_session_id is not None:
+        clean_fallback = _require_non_empty_str(fallback_session_id, field_name="relay.run_id")
+        return clean_fallback, fallback_tag
+    raise ContractValidationError(
+        f"{tool_name} requires a non-empty 'session_id' (or provisional alias 'run_id')."
+    )
+
+
 @dataclass(frozen=True)
 class StartSessionRequest:
     """Internal canonical representation for ``start_session``."""
@@ -198,9 +231,10 @@ class ContractSchemaSpec:
     )
 
     def __post_init__(self) -> None:
-        if self.contract_id != OPERATOR_CONTRACT_ID or self.contract_version != OPERATOR_CONTRACT_VERSION:
+        if self.contract_id != OPERATOR_CONTRACT_ID or self.contract_version not in SUPPORTED_CONTRACT_VERSIONS:
             raise ContractValidationError(
-                f"Only {OPERATOR_CONTRACT_IDENTITY} is supported; got {self.contract_id}@{self.contract_version}."
+                f"Unsupported contract {self.contract_id}@{self.contract_version}; "
+                f"supported versions: {', '.join(sorted(SUPPORTED_CONTRACT_VERSIONS))}."
             )
         if self.schema_status not in {"provisional", "verified"}:
             raise ContractValidationError("schema_status must be 'provisional' or 'verified'.")
@@ -322,20 +356,26 @@ class OperatorContractAdapter:
             provisional_fields=tuple(provisional),
         )
 
-    def parse_deliver(self, arguments: dict[str, Any]) -> DeliverRequest:
+    def parse_deliver(
+        self,
+        arguments: dict[str, Any],
+        *,
+        fallback_session_id: str | None = None,
+        fallback_tag: str = "session_id<-relay.run_id",
+    ) -> DeliverRequest:
         if self._deliver_parser is not None:
             return self._deliver_parser(arguments)
 
         # PROVISIONAL default adapter extraction until official schema is verified.
         provisional: list[str] = []
-        session_id, sid_key = _first_non_empty_str(arguments, ("session_id", "run_id"))
-        if session_id is None:
-            raise ContractValidationError(
-                "deliver requires a non-empty 'session_id' (or provisional alias 'run_id')."
-            )
-        _require_non_empty_str(session_id, field_name=sid_key or "session_id")
-        if sid_key != "session_id":
-            provisional.append(f"session_id<-{sid_key}")
+        session_id, sid_tag = _resolve_session_id(
+            arguments,
+            tool_name="deliver",
+            fallback_session_id=fallback_session_id,
+            fallback_tag=fallback_tag,
+        )
+        if sid_tag is not None:
+            provisional.append(sid_tag)
 
         event_id, ev_key = _first_non_empty_str(
             arguments, ("event_id", "delivery_id", "idempotency_key", "request_id")
@@ -375,34 +415,46 @@ class OperatorContractAdapter:
             provisional_fields=tuple(provisional),
         )
 
-    def parse_status(self, arguments: dict[str, Any]) -> StatusRequest:
+    def parse_status(
+        self,
+        arguments: dict[str, Any],
+        *,
+        fallback_session_id: str | None = None,
+        fallback_tag: str = "session_id<-relay.run_id",
+    ) -> StatusRequest:
         if self._status_parser is not None:
             return self._status_parser(arguments)
 
         provisional: list[str] = []
-        session_id, sid_key = _first_non_empty_str(arguments, ("session_id", "run_id"))
-        if session_id is None:
-            raise ContractValidationError(
-                "status requires a non-empty 'session_id' (or provisional alias 'run_id')."
-            )
-        _require_non_empty_str(session_id, field_name=sid_key or "session_id")
-        if sid_key != "session_id":
-            provisional.append(f"session_id<-{sid_key}")
+        session_id, sid_tag = _resolve_session_id(
+            arguments,
+            tool_name="status",
+            fallback_session_id=fallback_session_id,
+            fallback_tag=fallback_tag,
+        )
+        if sid_tag is not None:
+            provisional.append(sid_tag)
         return StatusRequest(session_id=session_id, provisional_fields=tuple(provisional))
 
-    def parse_stop(self, arguments: dict[str, Any]) -> StopRequest:
+    def parse_stop(
+        self,
+        arguments: dict[str, Any],
+        *,
+        fallback_session_id: str | None = None,
+        fallback_tag: str = "session_id<-relay.run_id",
+    ) -> StopRequest:
         if self._stop_parser is not None:
             return self._stop_parser(arguments)
 
         provisional: list[str] = []
-        session_id, sid_key = _first_non_empty_str(arguments, ("session_id", "run_id"))
-        if session_id is None:
-            raise ContractValidationError(
-                "stop requires a non-empty 'session_id' (or provisional alias 'run_id')."
-            )
-        _require_non_empty_str(session_id, field_name=sid_key or "session_id")
-        if sid_key != "session_id":
-            provisional.append(f"session_id<-{sid_key}")
+        session_id, sid_tag = _resolve_session_id(
+            arguments,
+            tool_name="stop",
+            fallback_session_id=fallback_session_id,
+            fallback_tag=fallback_tag,
+        )
+        if sid_tag is not None:
+            provisional.append(sid_tag)
 
         stop_id, st_key = _first_non_empty_str(arguments, ("stop_id", "idempotency_key", "request_id"))
         if stop_id is None:
@@ -465,10 +517,39 @@ class OperatorContractCore:
             metadata=safe_meta if isinstance(safe_meta, dict) else {"value": safe_meta},
         )
 
+    def _prepare_fallback_session(
+        self,
+        arguments: Mapping[str, Any],
+        *,
+        fallback_session_id: str | None,
+        allow_single_session_fallback: bool,
+        idempotency_lookup: tuple[str, str] | None = None,
+    ) -> tuple[str | None, str]:
+        if fallback_session_id is not None:
+            return fallback_session_id, "session_id<-relay.run_id"
+        if not allow_single_session_fallback:
+            return None, "session_id<-relay.run_id"
+        if ("session_id" in arguments) or ("run_id" in arguments):
+            return None, "session_id<-relay.run_id"
+        single_id = self.store.resolve_single_session_id()
+        if single_id is not None:
+            return single_id, "session_id<-single_active_session"
+        if idempotency_lookup is not None:
+            idem_sid = self.store.resolve_idempotent_session_id(
+                idempotency_lookup[0],
+                idempotency_lookup[1],
+            )
+            if idem_sid is not None:
+                return idem_sid, "session_id<-idempotency_record"
+        return None, "session_id<-relay.run_id"
+
     async def dispatch(
         self,
         tool_name: str,
         arguments: Mapping[str, Any] | None = None,
+        *,
+        fallback_session_id: str | None = None,
+        allow_single_session_fallback: bool = False,
     ) -> dict[str, Any]:
         """Dispatch one of the five ``operator@1.0.0`` tools."""
         secrets = _collect_secrets(self.runtime_registry)
@@ -480,11 +561,23 @@ class OperatorContractCore:
             elif tool_name == "start_session":
                 result = await self.start_session(clean_args)
             elif tool_name == "deliver":
-                result = await self.deliver(clean_args)
+                result = await self.deliver(
+                    clean_args,
+                    fallback_session_id=fallback_session_id,
+                    allow_single_session_fallback=allow_single_session_fallback,
+                )
             elif tool_name == "status":
-                result = await self.status(clean_args)
+                result = await self.status(
+                    clean_args,
+                    fallback_session_id=fallback_session_id,
+                    allow_single_session_fallback=allow_single_session_fallback,
+                )
             elif tool_name == "stop":
-                result = await self.stop(clean_args)
+                result = await self.stop(
+                    clean_args,
+                    fallback_session_id=fallback_session_id,
+                    allow_single_session_fallback=allow_single_session_fallback,
+                )
             else:
                 raise ContractValidationError(f"Unsupported Operator tool {tool_name!r}.")
 
@@ -498,14 +591,15 @@ class OperatorContractCore:
             raise
 
     async def describe(self, arguments: Mapping[str, Any] | None = None) -> dict[str, Any]:
-        """Return verified ``operator@1.0.0`` identity without inventing unverified fields."""
+        """Return confirmed ``describe`` contract metadata without inventing unverified schemas."""
         if arguments is not None:
             _validate_json_mapping(arguments, field_name="describe.arguments")
         spec = self.adapter.schema_spec
         response: dict[str, Any] = {
-            "contract": OPERATOR_CONTRACT_IDENTITY,
-            "contract_id": spec.contract_id,
-            "contract_version": spec.contract_version,
+            "contract": OPERATOR_CONTRACT_ID,
+            "contract_version": OPERATOR_DESCRIBE_CONTRACT_VERSION,
+            "name": OPERATOR_SERVICE_NAME,
+            "version": OPERATOR_SERVICE_VERSION,
             "tools": list(OPERATOR_TOOLS),
             "schema_status": spec.schema_status,
             "notes": spec.notes,
@@ -537,7 +631,7 @@ class OperatorContractCore:
                 idempotency_key=req.idempotency_key,
                 request_payload=req.request_payload,
                 contract_id=OPERATOR_CONTRACT_ID,
-                contract_version=OPERATOR_CONTRACT_VERSION,
+                contract_version=self.adapter.schema_spec.contract_version,
                 metadata=clean_meta,
                 response_factory=_build_initial_response,
                 secrets=secrets,
@@ -576,18 +670,40 @@ class OperatorContractCore:
         )
         return result
 
-    async def deliver(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    async def deliver(
+        self,
+        arguments: Mapping[str, Any],
+        *,
+        fallback_session_id: str | None = None,
+        allow_single_session_fallback: bool = False,
+    ) -> dict[str, Any]:
         """Durably accept or idempotently replay an inbound event for an existing session."""
         clean_args = self.adapter.validate_input("deliver", arguments)
-        req = self.adapter.parse_deliver(clean_args)
+        deliver_key, _ = _first_non_empty_str(
+            clean_args, ("event_id", "delivery_id", "idempotency_key", "request_id")
+        )
+        resolved_fallback, fallback_tag = self._prepare_fallback_session(
+            clean_args,
+            fallback_session_id=fallback_session_id,
+            allow_single_session_fallback=allow_single_session_fallback,
+            idempotency_lookup=("deliver", deliver_key) if deliver_key is not None else None,
+        )
+        req = self.adapter.parse_deliver(
+            clean_args,
+            fallback_session_id=resolved_fallback,
+            fallback_tag=fallback_tag,
+        )
         secrets = _collect_secrets(self.runtime_registry, req.session_id)
 
-        stopped_now = self.store.is_session_stopped(req.session_id) or self.runtime_registry.is_stopped(
-            req.session_id
-        )
+        def _is_rejected_state() -> bool:
+            sess = self.store.get_session(req.session_id)
+            return (
+                (sess is not None and sess["status"] != "active")
+                or self.runtime_registry.is_stopped(req.session_id)
+            )
 
         def _build_deliver_response() -> dict[str, Any]:
-            if stopped_now:
+            if _is_rejected_state():
                 return {
                     "contract": OPERATOR_CONTRACT_IDENTITY,
                     "schema_status": self.adapter.schema_spec.schema_status,
@@ -595,7 +711,7 @@ class OperatorContractCore:
                     "event_id": req.event_id,
                     "event_type": req.event_type,
                     "accepted": False,
-                    "status": "rejected_stopped",
+                    "status": "ignored",
                 }
             return {
                 "contract": OPERATOR_CONTRACT_IDENTITY,
@@ -621,10 +737,18 @@ class OperatorContractCore:
         except IdempotencyConflictError as exc:
             raise ContractConflictError(_scrub(str(exc), secrets)) from None
 
+        inbox_row = self.store.get_inbox_event(req.event_id) if created else None
+        rejected_on_create = bool(created and inbox_row is not None and inbox_row["status"] == "rejected")
         result = dict(stored_response)
+        if rejected_on_create and result.get("accepted", False) is not False:
+            result["accepted"] = False
+            result["status"] = "ignored"
+        if result.get("status") not in DELIVER_ALLOWED_STATUSES:
+            result["status"] = "ignored" if result.get("accepted") is False else "accepted"
         result["replayed"] = not created
 
-        if created and not stopped_now and self._on_deliver is not None:
+        rejected_now = rejected_on_create or (result.get("accepted") is False)
+        if created and not rejected_now and self._on_deliver is not None:
             # Re-check kill switch right before downstream handler/World invocation.
             if not self.store.is_session_stopped(req.session_id) and not self.runtime_registry.is_stopped(
                 req.session_id
@@ -658,17 +782,32 @@ class OperatorContractCore:
                 "event_id": req.event_id,
                 "event_type": req.event_type,
                 "created": created,
-                "stopped": stopped_now,
+                "stopped": rejected_now,
                 "provisional_fields": list(req.provisional_fields),
             },
             secrets=secrets,
         )
         return result
 
-    async def status(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    async def status(
+        self,
+        arguments: Mapping[str, Any],
+        *,
+        fallback_session_id: str | None = None,
+        allow_single_session_fallback: bool = False,
+    ) -> dict[str, Any]:
         """Return durable session status and non-secret runtime state summary."""
         clean_args = self.adapter.validate_input("status", arguments)
-        req = self.adapter.parse_status(clean_args)
+        resolved_fallback, fallback_tag = self._prepare_fallback_session(
+            clean_args,
+            fallback_session_id=fallback_session_id,
+            allow_single_session_fallback=allow_single_session_fallback,
+        )
+        req = self.adapter.parse_status(
+            clean_args,
+            fallback_session_id=resolved_fallback,
+            fallback_tag=fallback_tag,
+        )
         secrets = _collect_secrets(self.runtime_registry, req.session_id)
 
         session_row = self.store.get_session(req.session_id)
@@ -706,10 +845,27 @@ class OperatorContractCore:
         )
         return response
 
-    async def stop(self, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    async def stop(
+        self,
+        arguments: Mapping[str, Any],
+        *,
+        fallback_session_id: str | None = None,
+        allow_single_session_fallback: bool = False,
+    ) -> dict[str, Any]:
         """Durably engage the kill switch in SQLite and RAM, preserving repeat responses."""
         clean_args = self.adapter.validate_input("stop", arguments)
-        req = self.adapter.parse_stop(clean_args)
+        stop_key, _ = _first_non_empty_str(clean_args, ("stop_id", "idempotency_key", "request_id"))
+        resolved_fallback, fallback_tag = self._prepare_fallback_session(
+            clean_args,
+            fallback_session_id=fallback_session_id,
+            allow_single_session_fallback=allow_single_session_fallback,
+            idempotency_lookup=("stop", stop_key) if stop_key is not None else None,
+        )
+        req = self.adapter.parse_stop(
+            clean_args,
+            fallback_session_id=resolved_fallback,
+            fallback_tag=fallback_tag,
+        )
         secrets = _collect_secrets(self.runtime_registry, req.session_id)
 
         clean_reason = _scrub(req.reason, secrets)

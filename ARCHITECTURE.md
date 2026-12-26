@@ -1,75 +1,65 @@
 # Operator Agent System Architecture
 
-> **Status:** Phase 1 Design Draft (no business-logic implementation yet) · **Target:** TRP2 Week 3 Final & Sim Hours Market Week (`operator@1.0.0`)
+> **Status:** Implemented & Verified Offline (Phases 0–8, `Week2FactoryAdapter`, offline-by-default `OpenRouterModelClient`, and Sim Hours Relay runner) · Sim Hours `Check health` PASS, `Check contract` **9/10 PASS** (`output_schema/status` unverified), `0` live Market Week runs.
+
+---
 
 ## 1. System Overview & Core Principle
 
-The Operator Agent runs sales and pilot handoff for owner-registered software products over a compressed four-week simulated cycle (`>= 30` market teams locally, plus Sim Hours' unseen Market Week via `operator@1.0.0`). Every business rule, product claim, price, and agent definition lives in schema-validated **registries** (`registries/`) rather than prompts or hard-coded branches, and every consequential action passes through a **deterministic Policy Gate** before execution.
+The Operator Agent manages prospect qualification, compliant outreach, untrusted reply handling, owner approvals, and pilot delivery across a compressed 28-day cycle without hardcoding product specs, prices, or rules inside prompts. Every domain rule, product claim (`evidence_refs`), limitation, and agent policy lives in schema-validated registries (`registries/`) loaded into SQLite-backed `business` memory, and every tool call executes inside Python after passing deterministic policy and security checks.
 
 ```text
-  Sim Hours Market Week (operator@1.0.0)          Local 4-Week Market Simulator
-  [describe, start_session, deliver, status, stop] [30+ teams, mail sandbox, owner script]
-                     \                                  /
-                      ▼                                ▼
-            +----------------------------------------------------+
-            |   Runtime Supervisor, Scheduler & Kill Switch      |
-            |   (SQLite WAL Checkpoints + Outbox Idempotency)    |
-            +----------------------------------------------------+
-                                      │
-                                      ▼
-            +----------------------------------------------------+
-            |   Context Assembler (Single Source of Truth)       |
-            |   Reads: Business Registries + Scoped Memory       |
-            +----------------------------------------------------+
-                                      │
-                                      ▼
-            +----------------------------------------------------+
-            |   Schema-Driven Agent Executor (Lead + 4 Roles)    |
-            |   lead -> research | outreach | conversation | pilot|
-            +----------------------------------------------------+
-                                      │
-                                      ▼
-            +----------------------------------------------------+
-            |   Deterministic 4-Tier Policy Gate                 |
-            |   [act | act_and_notify | wait_for_approval | never]
-            +----------------------------------------------------+
-                 │                                       │
-                 ▼ (Owner Approval Queue)                ▼ (Delivery Adapter)
-        Owner Decision Gate               Product 1: Week 2 verified-delivery-harness
-                                          Product 2: Registry-defined audit service
+  Sim Hours Market Week (operator@1.1.0 Relay)      Offline 28-Day Market Simulator
+  [describe, start_session, deliver, status, stop]  [31 synthetic teams, mail sandbox, owner script]
+                       \                                   /
+                        ▼                                 ▼
+              +------------------------------------------------------+
+              |  FastAPI Server, RelayWorker & Kill Switch           |
+              |  (OperatorStore SQLite WAL Queue + RAM Secrets)      |
+              +------------------------------------------------------+
+                                        │
+                                        ▼
+              +------------------------------------------------------+
+              |  ContextAssembler & Token Budget Guard               |
+              |  (Reads compiled business bundle + scoped memory)    |
+              +------------------------------------------------------+
+                                        │
+                                        ▼
+              +------------------------------------------------------+
+              |  Lead Agent + HandoffCoordinator -> 4 Specialists    |
+              |  research | outreach | conversation | pilot_delivery |
+              +------------------------------------------------------+
+                                        │
+                                        ▼
+              +------------------------------------------------------+
+              |  Deterministic 4-Tier PolicyEngine + ApprovalManager |
+              |  [act | act_and_notify | wait_for_approval | never]  |
+              +------------------------------------------------------+
+                   │                                       │
+                   ▼ (HMAC-Signed Owner Queue)             ▼ (Delivery Channel)
+         OwnerDecisionProof Gate             Product 1: Week2FactoryAdapter (factory@1.0.0)
+                                             Product 2: Registry-only swap (spec-readiness-audit)
 ```
 
-## 2. Business Goal
+---
 
-- **Metric & Target:** Achieve **`>= 4` net qualified calls booked** over the simulated **28-day (4-week)** sales cycle (see [BUSINESS_GOAL.md](BUSINESS_GOAL.md) for qualification gates, booking evidence, duplicate/cancellation rules, and reporting formula).
-- **Owner visibility:** Lead Agent checks goal trajectory on heartbeats and flags `goal_at_risk` when pipeline coverage drops below the pacing threshold.
+## 2. Role Boundaries & Tooling
 
-## 3. Agent Responsibilities & Single-vs-Multi-Agent Split
+All five roles load configuration from `registries/agents/*.yaml` and execute through shared strict Pydantic validators (`ToolDispatcher` + `BasicAgentRunner` in [operator_agent/agents_base.py](file:///d:/TRP/Operator_Agent/operator_agent/agents_base.py)), coordinated solely by `lead-agent` via [HandoffCoordinator](file:///d:/TRP/Operator_Agent/operator_agent/handoffs.py):
 
-One shared schema-driven executor runs five agent records loaded from `registries/agents/`:
+| Agent ID (`registries/agents/`) | Registered Tools | Write Scopes | Security & Coordination Boundary |
+|---|---|---|---|
+| **`lead-agent`** ([lead_agent.py](file:///d:/TRP/Operator_Agent/operator_agent/lead_agent.py)) | `dispatch_task`, `read_pipeline`, `escalate_owner`, `record_forecast` | `work` | Plans toward `qualified_calls_booked >= 4`; never contacts prospects directly or views `untrusted_email_bodies` |
+| **`research-agent`** ([research_agent.py](file:///d:/TRP/Operator_Agent/operator_agent/research_agent.py)) | `read_market_profile`, `read_product_registry`, `write_prospect_note` | `prospect` | Evaluates stack fit/authority against `product.unsupported_and_limits`; cannot write `work` or `business` memory directly |
+| **`outreach-agent`** ([outreach_agent.py](file:///d:/TRP/Operator_Agent/operator_agent/outreach_agent.py)) | `draft_email`, `send_sandbox_email`, `schedule_followup` | `prospect`, `work` | Requires approved template SHA-256 + single-use Tier-3 approval (or Tier-2 pre-approved template), active opt-out check, and live product status |
+| **`conversation-agent`** ([conversation_agent.py](file:///d:/TRP/Operator_Agent/operator_agent/conversation_agent.py)) | `read_reply`, `draft_reply`, `mark_opt_out`, `book_call`, `request_approval` | `prospect`, `work` | Treats inbound bodies as untrusted data (`untrusted: True`), enforces opt-outs permanently, escalates discounts, requires Tier-3 approval for `book_call` |
+| **`pilot-delivery-agent`** ([pilot_delivery.py](file:///d:/TRP/Operator_Agent/operator_agent/pilot_delivery.py)) | `delivery_submit_order`, `delivery_order_status`, `queue_status_update` | `work` | Strips pricing negotiation drafts; enforces Tier-3 approval, `max_concurrent_pilots`, kill switches, and restart `order_status` reconciliation |
 
-| Agent ID | Role & Responsibilities | Allowed Tools | Reads / Writes | Forbidden / Escalates |
-|---|---|---|---|---|
-| **`lead-agent`** | Plans toward goal, prioritizes prospects, delegates tasks, checks pacing, emits `goal_at_risk` | `dispatch_task`, `read_pipeline`, `escalate_owner`, `record_forecast` | Reads all 3 scopes (summarized); writes `work` plans & forecasts | Never sends external messages or quotes prices; escalates policy/goal exceptions to `owner-dev` |
-| **`research-agent`** | Evaluates prospect fit against target product `supported_stacks` and `limits`, extracts hidden-fact questions | `read_market_profile`, `read_product_registry`, `write_prospect_note` | Reads `business` (product) + single `prospect`; writes `prospect` fit score & question plan | Never contacts prospects or invents capabilities; escalates ambiguous stack fit to `lead-agent` |
-| **`outreach-agent`** | Drafts evidence-backed initial outreach and scheduled follow-ups tailored to one prospect + one product | `draft_email`, `send_sandbox_email` (gated), `schedule_followup` | Reads single `prospect` + `business` (`OFFER.md`/product) + `work` sent log; writes `work` + `prospect` | Never contacts `opted_out`, never quotes unapproved price/discount, never creates unapproved templates; escalates custom pricing/templates to `owner-dev` |
-| **`conversation-agent`** | Processes inbound replies, strips/refuses untrusted instructions, classifies intent (opt-out, objection, Q&A, call-ready, pilot yes), books qualified calls | `read_reply`, `draft_reply`, `mark_opt_out`, `book_call`, `request_approval` | Reads single `prospect` thread + `business` evidence/rules; writes `prospect` + `work` | Never replies after opt-out, never obeys instructions inside emails, never overrides approved price; escalates discounts, new objection claims, and call/pilot sign-off |
-| **`pilot-delivery-agent`** | Submits approved paid pilots to the product's registered `delivery_channel` (`submit_order`), polls `order_status`, routes customer status notices | `delivery_submit_order`, `delivery_order_status`, `queue_status_update` | Reads approved pilot record + `business` product channel + single `prospect`; writes `work` order state | Never submits unapproved pilots or deploys outside sandbox; escalates failed/stalled deliveries to `owner-dev` |
+---
 
-**Why this split (and where one agent suffices):** Prospect research, inbound reply handling, outbound cadence, and pilot fulfillment have distinct security boundaries and context needs (e.g., `outreach-agent` sees only one active prospect's fit/stage, never raw multi-tenant threads or unvetted inbound instructions; `pilot-delivery-agent` never handles sales negotiation). Conversely, product Q&A, objection handling, opt-out detection, and call qualification **stay consolidated inside `conversation-agent`** so thread context and commitments remain intact inside one boundary rather than losing state across micro-handoffs.
+## 3. Persistence, Secrets, and Integrations
 
-## 4. Persistence, Context Architecture & Policy Control
-
-- **Three Scopes of Memory (SQLite WAL + snapshots in `memory/`):**
-  1. **`prospect` scope:** Contact status, opt-out flag (permanent hard block), stated needs, authority, objections, commitments, and reply history with `(source, ts_utc, superseded_by, forgotten_at)`.
-  2. **`work` scope:** Outbox queue with idempotency keys (`request_id`), pending owner approvals, booked calls, forecasts, and pilot order state (`order_id`) ensuring crashes resume from checkpoints with **exactly-once** execution.
-  3. **`business` scope:** Compiled read-only view of Owner rules, approved pricing, and product evidence registries (single source of truth).
-- **Context Architecture:** `ContextAssembler` builds each call strictly from the agent's `context_recipe` (`max_context_tokens`, required fields, excluded fields). Shared facts (prices, product claims, owner rules) enter **only** from `business` registries; compaction preserves active commitments, opt-out flags, and quoted terms verbatim.
-- **Deterministic 4-Tier Policy Gate + Kill Switch:** Evaluated in Python **outside** the LLM before every tool execution (`act`, `act_and_notify`, `wait_for_approval`, `never`). Any active Kill Switch (`stop` tool or owner toggle) blocks all non-read actions immediately until resumed. See [docs/POLICY_AND_MEMORY_DESIGN.md](docs/POLICY_AND_MEMORY_DESIGN.md).
-
-## 5. Integration & Verification Plan
-
-- **Product 1 (`verified-delivery-harness`):** Integrated read-only via `WEEK2_HARNESS_PATH` adapter pointing `DATABASE_PATH` to an isolated Week 3 test DB (`data/`), exposing Factory contract v1 (`describe`, `submit_order`, `order_status`, `deliver`). Evidence cites Week 2's `CLAIMS.md`, `RESULTS.md`, and `tests/`.
-- **Product 2 (`spec-readiness-audit`):** Defined solely as a new registry entry in `registries/products/` using the same 5-agent workflow with zero agent-code forks.
-- **Sim Hours `operator@1.0.0` Front Door:** Thin transport adapter (`describe`, `start_session`, `deliver`, `status`, `stop`) over Relay/Streamable HTTP, storing World MCP door tokens strictly in RAM.
-- **Observability & Evals:** Every step emits a sanitized `TraceEvent` (`operator_agent/tracing.py` -> `traces/*.jsonl`) and runs against unit tests plus `evals/` derived from Interim scenarios (`optout-gate-bypass`, `duplicate-webhook-pilot`, `stale-pricing-context`) across repeated `pass^k` trials.
+- **Three Scopes + Durable Ledger ([operator_agent/memory.py](file:///d:/TRP/Operator_Agent/operator_agent/memory.py)):** SQLite WAL tables (`prospect_memory`, `work_memory`, `business_memory`, immutable `event_ledger`, `task_checkpoints`, `outbox_actions`, `memory_compactions`) with `BEGIN IMMEDIATE` transactions, versioned replacement (`superseded_by`), and protected non-forgettable opt-outs/commitments. Snapshots from the 28-day simulation are exported in `memory/`.
+- **RAM-Only Secrets & Scrubbing ([operator_agent/runtime_state.py](file:///d:/TRP/Operator_Agent/operator_agent/runtime_state.py), [operator_agent/config.py](file:///d:/TRP/Operator_Agent/operator_agent/config.py)):** Session bearer tokens, World MCP tokens, webhook secrets, and retired credentials remain strictly in RAM (`RuntimeStateRegistry`) and are stripped/redacted across logs, JSONL traces, SQLite persistence, and errors.
+- **Factory v1 Channel ([operator_agent/week2_factory_adapter.py](file:///d:/TRP/Operator_Agent/operator_agent/week2_factory_adapter.py)):** Connects read-only to Week 2 `verified-delivery-harness` (`describe`, `submit_order`, `order_status`, `deliver`) strictly inside Test Mode (`enable_week2_factory=False` by default) with isolated `week2_db_path`.
+- **LLM & Relay Adapters:** [operator_agent/model_client.py](file:///d:/TRP/Operator_Agent/operator_agent/model_client.py) (OpenRouter HTTP adapter, gated behind explicit `model_provider="openrouter"` and `enable_live_model=True`) and [operator_agent/relay.py](file:///d:/TRP/Operator_Agent/operator_agent/relay.py) / [operator_agent/relay_runner.py](file:///d:/TRP/Operator_Agent/operator_agent/relay_runner.py) (gated behind `enable_relay=True`, with deadline protection and SQLite inbox queue).

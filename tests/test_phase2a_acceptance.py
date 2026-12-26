@@ -258,7 +258,10 @@ async def test_acceptance_a_five_tool_contract_flow_and_safe_errors(tmp_path: Pa
     core = OperatorContractCore(store=store, runtime_registry=registry)
 
     desc = await core.dispatch("describe", {})
-    assert desc["contract"] == OPERATOR_CONTRACT_IDENTITY
+    assert desc["contract"] == "operator"
+    assert desc["contract_version"] == "1"
+    assert desc["name"] == "operator-agent"
+    assert desc["version"] == "0.1.0"
     assert tuple(desc["tools"]) == OPERATOR_TOOLS
 
     with pytest.raises(ContractNotFoundError):
@@ -664,7 +667,8 @@ async def test_acceptance_g_provisional_contract_boundary_no_invented_schemas(
         adapter=adapter,
     )
     desc = await core.dispatch("describe", {})
-    assert desc["contract"] == "operator@1.0.0"
+    assert desc["contract"] == "operator"
+    assert desc["contract_version"] == "1"
     assert desc["schema_status"] == "provisional"
     assert "provisional" in str(desc["notes"]).lower()
 

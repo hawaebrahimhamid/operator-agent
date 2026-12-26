@@ -1,0 +1,9 @@
+[
+  "business_memory",
+  "event_ledger",
+  "memory_compactions",
+  "outbox_actions",
+  "prospect_memory",
+  "task_checkpoints",
+  "work_memory"
+]

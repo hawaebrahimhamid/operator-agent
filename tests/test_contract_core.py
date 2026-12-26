@@ -111,9 +111,10 @@ async def test_describe_identity_and_unknown_tool_rejection(tmp_path: Path) -> N
     core = OperatorContractCore(store=store, runtime_registry=registry)
 
     desc = await core.dispatch("describe", {})
-    assert desc["contract"] == OPERATOR_CONTRACT_IDENTITY
-    assert desc["contract_id"] == "operator"
-    assert desc["contract_version"] == "1.0.0"
+    assert desc["contract"] == "operator"
+    assert desc["contract_version"] == "1"
+    assert desc["name"] == "operator-agent"
+    assert desc["version"] == "0.1.0"
     assert tuple(desc["tools"]) == OPERATOR_TOOLS
     assert desc["schema_status"] == "provisional"
     assert "health.expect" not in desc
@@ -320,7 +321,7 @@ async def test_durable_stop_blocks_world_writes_across_restart(tmp_path: Path) -
         {"session_id": "sess-stop", "event_id": "ev-after-stop", "event_type": "tick"},
     )
     assert post_stop_deliver["accepted"] is False
-    assert post_stop_deliver["status"] == "rejected_stopped"
+    assert post_stop_deliver["status"] == "ignored"
     assert fake_world.http_calls == http_before
 
     # Simulate restart: fresh SQLite store, fresh RAM registry, fresh WorldMcpClient & Core.
@@ -338,3 +339,97 @@ async def test_durable_stop_blocks_world_writes_across_restart(tmp_path: Path) -
     with pytest.raises(WorldMcpStoppedError):
         await world2.call_tool("sess-stop", "test_only_action", {"event_id": "ev-restart"})
     assert fake_world.http_calls == http_before
+
+
+@pytest.mark.anyio
+async def test_deliver_stop_race_returns_rejected_and_preserves_replay(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db_path = tmp_path / "deliver_stop_race.db"
+    fake_world = _FakeWorldMcp()
+    store = OperatorStore(db_path)
+    registry = RuntimeStateRegistry()
+    world = WorldMcpClient(
+        store=store,
+        runtime_registry=registry,
+        http_client_factory=fake_world.http_factory(),
+    )
+    hook_calls: list[str] = []
+
+    async def on_deliver(req: Any, _res: dict[str, Any]) -> dict[str, Any]:
+        hook_calls.append(req.event_id)
+        return await world.call_tool(req.session_id, "test_only_action", {"event_id": req.event_id})
+
+    core = OperatorContractCore(
+        store=store,
+        runtime_registry=registry,
+        world_mcp=world,
+        on_deliver=on_deliver,
+    )
+    await core.dispatch(
+        "start_session",
+        {
+            "session_id": "sess-race",
+            "idempotency_key": "start-race",
+            "world_mcp_url": "https://world.example.test/world",
+            "world_bearer_token": "tok-race-1",
+        },
+    )
+    await world.list_tools("sess-race")
+
+    # Pre-stop event stays replayable as originally accepted even after later Stop.
+    pre_stop_req = {
+        "session_id": "sess-race",
+        "event_id": "ev-before-stop",
+        "event_type": "tick",
+        "payload": {"step": 1},
+    }
+    pre_res = await core.dispatch("deliver", pre_stop_req)
+    assert pre_res["accepted"] is True
+    assert hook_calls == ["ev-before-stop"]
+
+    # Simulate Stop committing right after deliver's initial pre-check and before SQLite write.
+    orig_record = store.record_event_idempotent
+    stop_triggered = False
+
+    def racing_record_event(*args: Any, **kwargs: Any) -> tuple[bool, dict[str, Any]]:
+        nonlocal stop_triggered
+        if not stop_triggered:
+            stop_triggered = True
+            store.stop_session_idempotent("sess-race", stop_id="stop-race-commit", reason="race")
+            registry.mark_stopped("sess-race")
+        return orig_record(*args, **kwargs)
+
+    monkeypatch.setattr(store, "record_event_idempotent", racing_record_event)
+
+    race_req = {
+        "session_id": "sess-race",
+        "event_id": "ev-during-stop-race",
+        "event_type": "tick",
+        "payload": {"step": 2},
+    }
+    race_res = await core.dispatch("deliver", race_req)
+    assert stop_triggered is True
+    assert race_res["accepted"] is False
+    assert race_res["status"] == "ignored"
+    assert race_res["replayed"] is False
+    assert hook_calls == ["ev-before-stop"]
+    assert len(fake_world.writes) == 1
+
+    ev_row = store.get_inbox_event("ev-during-stop-race")
+    assert ev_row is not None and ev_row["status"] == "rejected"
+
+    # Replaying the raced deliver returns cached ignored response cleanly.
+    race_replay = await core.dispatch("deliver", race_req)
+    assert race_replay["accepted"] is False
+    assert race_replay["status"] == "ignored"
+    assert race_replay["replayed"] is True
+
+    # Replaying the earlier pre-stop deliver preserves its original accepted response without firing hook.
+    pre_replay = await core.dispatch("deliver", pre_stop_req)
+    assert pre_replay["accepted"] is True
+    assert pre_replay["status"] == "accepted"
+    assert pre_replay["replayed"] is True
+    assert hook_calls == ["ev-before-stop"]
+    assert len(fake_world.writes) == 1

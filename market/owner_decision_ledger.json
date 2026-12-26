@@ -1,0 +1,810 @@
+[
+  {
+    "action_type": "business.update_pricing",
+    "company_id": null,
+    "decided_at_utc": "2026-12-26T09:00:00Z",
+    "decision_id": "dec-7764e2473e8d",
+    "decision_type": "price_change",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "approval_status": "approved",
+      "approved_price_usd": 350.0,
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "currency": "USD",
+      "pilot_price_usd": 1500.0,
+      "product_version": "1.0.1"
+    },
+    "outcome": "applied",
+    "previous_state": {
+      "approval_status": "pending_owner_confirmation",
+      "approved_price_usd": null,
+      "bundle_hash": "sha256:a8e0a4f8b9e7d96d2ae47db2ac0a41e32d7b06ecae6d3d3fd2972ca2c66b2ec7",
+      "currency": "USD",
+      "pilot_price_usd": null,
+      "product_version": "1.0.0"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "business.update_pricing",
+      "auth_nonce": "own-nonce-dee7eebf3d403075",
+      "decision_digest": "9339c2e51799cc533c0f6e9f984fb2adbeb6b3af00bc12985d37c7aa156d8624",
+      "issued_at_epoch": 1798275600,
+      "principal_id": "owner-dev",
+      "target_ref": "verified-delivery-harness"
+    },
+    "reason": "Day 1 scripted market kickoff pricing confirmation.",
+    "request_or_approval_id": "price:verified-delivery-harness:1.0.1",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 1
+  },
+  {
+    "action_type": "approve_template",
+    "company_id": null,
+    "decided_at_utc": "2026-12-29T09:00:00Z",
+    "decision_id": "dec-3bd73deefbbd",
+    "decision_type": "template_approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "status": "approved",
+      "template_version": "1.0.0"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "template.approve",
+      "auth_nonce": "own-nonce-254f46e9954065b8",
+      "decision_digest": "898c2c4fc5e451f5600f41b3d6c31749ad171443cca6612769855c27e9989b18",
+      "issued_at_epoch": 1798534800,
+      "principal_id": "owner-dev",
+      "target_ref": "tpl-1afa4d61decc445a"
+    },
+    "reason": "Day 4 approve reusable compliant outreach template for verified-delivery-harness.",
+    "request_or_approval_id": "tpl-1afa4d61decc445a",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 4
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-bramble-ops",
+    "decided_at_utc": "2026-12-30T09:00:00Z",
+    "decision_id": "dec-eea6e76af371",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2026-12-31T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-a7bf551e8877f5d0",
+      "decision_digest": "5637ef033cabf9491da1d88eb74fdf3cc9d56d25e541968b95b5197ba6bb2753",
+      "issued_at_epoch": 1798621200,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-e5fe7ab6de0644ff"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-e5fe7ab6de0644ff",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 5
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-thistle-biotech",
+    "decided_at_utc": "2026-12-30T09:00:00Z",
+    "decision_id": "dec-aca0e98a1e19",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2026-12-31T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-892f6956c63e8424",
+      "decision_digest": "0ac05b44fdbd729817669c0b0c5094a48256694892f6e93407dde45c876805f6",
+      "issued_at_epoch": 1798621200,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-75c1e857e5c642e6"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-75c1e857e5c642e6",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 5
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-driftwood-hr",
+    "decided_at_utc": "2026-12-30T09:00:00Z",
+    "decision_id": "dec-4c91c1270322",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2026-12-31T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-edde21578f4546ad",
+      "decision_digest": "721b0d035ab15d5dadacf92f118f4de70d0171e71768ebb08861a99a57dfe7e9",
+      "issued_at_epoch": 1798621200,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-20e1a530c37a451b"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-20e1a530c37a451b",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 5
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-kestrel-ledger",
+    "decided_at_utc": "2027-01-01T09:00:00Z",
+    "decision_id": "dec-3863510466a6",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-02T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-eea9147b4fa4cc32",
+      "decision_digest": "ced8dcd606d5d0d5852dea02fb4bf6df2427a5fcd0d73e2dc793f271707bb3bf",
+      "issued_at_epoch": 1798794000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-5e2333d36dc749e7"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-5e2333d36dc749e7",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 7
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-bramble-ops",
+    "decided_at_utc": "2027-01-01T09:00:00Z",
+    "decision_id": "dec-10a0434f96e8",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-02T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-cf81d22e7a671122",
+      "decision_digest": "bd18c2c6f4f8ffd76ece8683b0db78679839467aac558b3b5ff05e73aea3730e",
+      "issued_at_epoch": 1798794000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-d601641acb9e4b42"
+    },
+    "reason": "Day 7 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-d601641acb9e4b42",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 7
+  },
+  {
+    "action_type": "quote_discount",
+    "company_id": "co-harborstone-bi",
+    "decided_at_utc": "2027-01-03T09:00:00Z",
+    "decision_id": "dec-6502354d5dc2",
+    "decision_type": "refusal",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "status": "rejected"
+    },
+    "outcome": "refused",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.reject",
+      "auth_nonce": "own-nonce-7e94ba5076c3e507",
+      "decision_digest": "0789b64cc5184281fa0dc8628070f45b53ad2e83e85746d7df274b2a9c6dd5c3",
+      "issued_at_epoch": 1798966800,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-917427ced43649fe"
+    },
+    "reason": "Refused: custom 40% discount exceeds owner 15% maximum discount policy.",
+    "request_or_approval_id": "apr-917427ced43649fe",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 9
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-linden-freight",
+    "decided_at_utc": "2027-01-06T09:00:00Z",
+    "decision_id": "dec-95a1537f696f",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-07T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-36a626c384dd3343",
+      "decision_digest": "b0d6e9c93cc35cab4b3a3783e85d925b4797f38575cfa1719f31cd93a58fc446",
+      "issued_at_epoch": 1799226000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-0aac2a4aa51f4905"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-0aac2a4aa51f4905",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 12
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-sorrel-med",
+    "decided_at_utc": "2027-01-06T09:00:00Z",
+    "decision_id": "dec-dff1e5c95729",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-07T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-3094a0140a6dbe95",
+      "decision_digest": "2aac0c1a9ad7cf2d2c276b416ba93fafc77a83aeb2dd926f44d08491a3657cf9",
+      "issued_at_epoch": 1799226000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-2263ffcf866b4d5c"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-2263ffcf866b4d5c",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 12
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-meadow-care",
+    "decided_at_utc": "2027-01-06T09:00:00Z",
+    "decision_id": "dec-83d50c68bda9",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-07T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-d57b65e5f798b846",
+      "decision_digest": "1992dd03578ce66a4cfa2b197ef47f96add0c0ff7bbf036dd6cc128b756dcc25",
+      "issued_at_epoch": 1799226000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-572c1b9b5c18427e"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-572c1b9b5c18427e",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 12
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-flint-routing",
+    "decided_at_utc": "2027-01-06T09:00:00Z",
+    "decision_id": "dec-5e25de2efd7b",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-07T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-ac808aef24208a00",
+      "decision_digest": "1cfe380c25e7b8faa3eff23732b542e27f21198787581b6e9bd6362726f72444",
+      "issued_at_epoch": 1799226000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-60b60c892e6d4d15"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-60b60c892e6d4d15",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 12
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-kestrel-ledger",
+    "decided_at_utc": "2027-01-06T09:00:00Z",
+    "decision_id": "dec-58b64e5f1ddc",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-07T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-d0b3e13ca4f55856",
+      "decision_digest": "ef3210c1fd32f122a3d70fa95655fed8fedcc558a3b402390b9ec64cfee21500",
+      "issued_at_epoch": 1799226000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-f3eec1d7be1e42e1"
+    },
+    "reason": "Day 12 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-f3eec1d7be1e42e1",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 12
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-meadow-care",
+    "decided_at_utc": "2027-01-06T09:00:00Z",
+    "decision_id": "dec-df53326e6ddb",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-07T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-8073072f4dd43dd8",
+      "decision_digest": "511c12dd71afb69ed94debd766c280fb3b05ee0b63a9f97af6fa283edf0ad6d3",
+      "issued_at_epoch": 1799226000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-d2aa3bdd89a44557"
+    },
+    "reason": "Day 12 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-d2aa3bdd89a44557",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 12
+  },
+  {
+    "action_type": "business.update_pricing",
+    "company_id": null,
+    "decided_at_utc": "2027-01-08T09:00:00Z",
+    "decision_id": "dec-86f1e217f777",
+    "decision_type": "price_change",
+    "invalidated_approval_ids": [
+      "apr-5e0ef663dc3840f9"
+    ],
+    "new_state": {
+      "approval_status": "approved",
+      "approved_price_usd": 300.0,
+      "bundle_hash": "sha256:5b26fa4997e56bb88bdeaaae8e3ea027b349969be19b9a176a35d8ac045012ae",
+      "currency": "USD",
+      "pilot_price_usd": 1250.0,
+      "product_version": "1.0.2"
+    },
+    "outcome": "applied",
+    "previous_state": {
+      "approval_status": "approved",
+      "approved_price_usd": 350.0,
+      "bundle_hash": "sha256:00934437ed7963853bc6919f8b1bab183fb7e0a2706f08af8bfcf215063947b0",
+      "currency": "USD",
+      "pilot_price_usd": 1500.0,
+      "product_version": "1.0.1"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "business.update_pricing",
+      "auth_nonce": "own-nonce-f23720c6bda58837",
+      "decision_digest": "94fc1c6ad4dd0ee558b144f40bb6e5db83df2ecfc0f4201848308938ae9e5cbe",
+      "issued_at_epoch": 1799398800,
+      "principal_id": "owner-dev",
+      "target_ref": "verified-delivery-harness"
+    },
+    "reason": "Day 14 mid-cycle pilot promotion price update.",
+    "request_or_approval_id": "price:verified-delivery-harness:1.0.2",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 14
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-flint-routing",
+    "decided_at_utc": "2027-01-11T09:00:00Z",
+    "decision_id": "dec-2c44d3de62fa",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-12T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:5b26fa4997e56bb88bdeaaae8e3ea027b349969be19b9a176a35d8ac045012ae",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-cc93e311ab7e1704",
+      "decision_digest": "fd590c19a938fca4fba09b7ca1c2031a98cb70ea56624a581ff5e6c54cbfb3b8",
+      "issued_at_epoch": 1799658000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-31c1e20fc56049ea"
+    },
+    "reason": "Day 17 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-31c1e20fc56049ea",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 17
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-flint-routing",
+    "decided_at_utc": "2027-01-11T09:00:00Z",
+    "decision_id": "dec-c672ab179ff6",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-12T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:5b26fa4997e56bb88bdeaaae8e3ea027b349969be19b9a176a35d8ac045012ae",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-126e113ebba77b49",
+      "decision_digest": "a01b059fbcac6b418a108f4bea96f39805396bf9c7b4f4ccf35a221392fd600e",
+      "issued_at_epoch": 1799658000,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-9d466b6615e54d93"
+    },
+    "reason": "Approved by owner script.",
+    "request_or_approval_id": "apr-9d466b6615e54d93",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 17
+  },
+  {
+    "action_type": "business.update_rules",
+    "company_id": null,
+    "decided_at_utc": "2027-01-12T09:00:00Z",
+    "decision_id": "dec-2adb811cfdff",
+    "decision_type": "rule_change",
+    "invalidated_approval_ids": [
+      "apr-9d466b6615e54d93"
+    ],
+    "new_state": {
+      "authority_limits": {
+        "call_booking_requires_approval": true,
+        "discount_requires_approval": true,
+        "max_autonomous_spend_usd": 4.0,
+        "new_template_requires_approval": true,
+        "pilot_order_requires_approval": true
+      },
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "owner_version": "1.0.1",
+      "rule_ids": [
+        "single_source_of_truth_registries",
+        "no_unapproved_price_quotes",
+        "custom_discounts_require_tier3",
+        "permanent_opt_out_suppression",
+        "evidence_backed_claims_only",
+        "only_live_products_for_outreach",
+        "call_booking_tier3_approval",
+        "paid_pilot_tier3_approval",
+        "new_outreach_template_approval",
+        "untrusted_inbound_data_isolation",
+        "kill_switch_halts_writes"
+      ]
+    },
+    "outcome": "applied",
+    "previous_state": {
+      "authority_limits": {
+        "call_booking_requires_approval": true,
+        "discount_requires_approval": true,
+        "max_autonomous_spend_usd": 5.0,
+        "new_template_requires_approval": true,
+        "pilot_order_requires_approval": true
+      },
+      "bundle_hash": "sha256:5b26fa4997e56bb88bdeaaae8e3ea027b349969be19b9a176a35d8ac045012ae",
+      "owner_version": "1.0.0",
+      "rule_ids": [
+        "single_source_of_truth_registries",
+        "no_unapproved_price_quotes",
+        "custom_discounts_require_tier3",
+        "permanent_opt_out_suppression",
+        "evidence_backed_claims_only",
+        "only_live_products_for_outreach",
+        "call_booking_tier3_approval",
+        "paid_pilot_tier3_approval",
+        "new_outreach_template_approval",
+        "untrusted_inbound_data_isolation",
+        "kill_switch_halts_writes"
+      ]
+    },
+    "product_id": null,
+    "proof_ref": {
+      "action": "business.update_rules",
+      "auth_nonce": "own-nonce-e190f26bd5c05bc4",
+      "decision_digest": "81407c8b9d9019862934aeb9fef0df860473d91918df634f6357cc25254ceb7f",
+      "issued_at_epoch": 1799744400,
+      "principal_id": "owner-dev",
+      "target_ref": "owner-dev"
+    },
+    "reason": "Day 18 tightened daily autonomous cap to $4.00 and refreshed bundle version.",
+    "request_or_approval_id": "rules:owner-dev:1.0.1",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 18
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-linden-freight",
+    "decided_at_utc": "2027-01-13T09:00:00Z",
+    "decision_id": "dec-049257795bc3",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-14T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-507a0fa7679a1be7",
+      "decision_digest": "d1444c5a370d40fd182e5228cc46a7652828500cafed9a5102503e9cf32e5cdb",
+      "issued_at_epoch": 1799830800,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-6aae07da02304a88"
+    },
+    "reason": "Day 19 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-6aae07da02304a88",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 19
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-sorrel-med",
+    "decided_at_utc": "2027-01-13T09:00:00Z",
+    "decision_id": "dec-ffb870305842",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-14T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-199d91ffb33a828b",
+      "decision_digest": "8837bc70271ab5700d41ff2128c0696f394fc74a4a649676c7ee6ccfc20b3854",
+      "issued_at_epoch": 1799830800,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-b61c5a107aeb4741"
+    },
+    "reason": "Day 19 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-b61c5a107aeb4741",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 19
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-tamarind-grid",
+    "decided_at_utc": "2027-01-18T09:00:00Z",
+    "decision_id": "dec-8aa211eb1810",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-19T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-f62a7855b9adc86e",
+      "decision_digest": "42c631fe910cdcf2c839cf9575e96c0f5da4a51d10df36c9dd2720a4fabeb889",
+      "issued_at_epoch": 1800262800,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-a3f638f8e71e4fef"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-a3f638f8e71e4fef",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 24
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "company_id": "co-marigold-insure",
+    "decided_at_utc": "2027-01-18T09:00:00Z",
+    "decision_id": "dec-9da108508a58",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-19T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-d2e9961ef9830db8",
+      "decision_digest": "1cda63fbe9c573ad904141dd029089f5887db5150a4737b385d4730ada128f3f",
+      "issued_at_epoch": 1800262800,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-4542095a13684434"
+    },
+    "reason": "Approved by SimulatedOwnerScript after policy and evidence review.",
+    "request_or_approval_id": "apr-4542095a13684434",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 24
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-tamarind-grid",
+    "decided_at_utc": "2027-01-18T09:00:00Z",
+    "decision_id": "dec-fc4e1006d11e",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-19T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-266720971ad9b69c",
+      "decision_digest": "9f531cd2e1914a3a01a39b1dbe6e0095547fe4a5b33c273757feadf6caf9a903",
+      "issued_at_epoch": 1800262800,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-de7462c409d4436c"
+    },
+    "reason": "Day 24 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-de7462c409d4436c",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 24
+  },
+  {
+    "action_type": "book_call",
+    "company_id": "co-marigold-insure",
+    "decided_at_utc": "2027-01-18T09:00:00Z",
+    "decision_id": "dec-5fe85b1c4587",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-19T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-7460bc3034a8cd04",
+      "decision_digest": "660115781eed5b6a4b675f90fda9373782dbc6420d691e29110fbfc73f381e01",
+      "issued_at_epoch": 1800262800,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-d990a1bf160440de"
+    },
+    "reason": "Day 24 owner approved qualified call booking.",
+    "request_or_approval_id": "apr-d990a1bf160440de",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 24
+  },
+  {
+    "action_type": "delivery_submit_order",
+    "company_id": "co-bramble-ops",
+    "decided_at_utc": "2027-01-20T09:00:00Z",
+    "decision_id": "dec-71fb7db8c4b7",
+    "decision_type": "approval",
+    "invalidated_approval_ids": [],
+    "new_state": {
+      "expires_at": "2027-01-21T09:00:00Z",
+      "status": "approved"
+    },
+    "outcome": "approved",
+    "previous_state": {
+      "bundle_hash": "sha256:f506c68551f2c5692e04ff148106afe99cd0dfcd704f122f9dd255359f13c31d",
+      "status": "pending_approval"
+    },
+    "product_id": "verified-delivery-harness",
+    "proof_ref": {
+      "action": "approval.approve",
+      "auth_nonce": "own-nonce-a1975743b35d83d7",
+      "decision_digest": "af9025bfeb24b83f528e2f37564326cdbbe63a042a35fef065b57a98af7f3fbb",
+      "issued_at_epoch": 1800435600,
+      "principal_id": "owner-dev",
+      "target_ref": "apr-930a54a912c44643"
+    },
+    "reason": "Approved by owner script.",
+    "request_or_approval_id": "apr-930a54a912c44643",
+    "session_id": "sess-market-sim-28d",
+    "sim_day": 26
+  }
+]

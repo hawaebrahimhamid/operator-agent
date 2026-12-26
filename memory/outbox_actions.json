@@ -1,0 +1,688 @@
+[
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:03:54.725321Z",
+    "created_at": "2026-12-26T14:03:54.574845Z",
+    "dispatched_at": "2026-12-26T14:03:54.641985Z",
+    "idempotency_key": "sim-send-co-bramble-ops-pros-bramble-hana-d05",
+    "last_error": null,
+    "outbox_id": "out-47e530f4c38f43f1",
+    "payload": {
+      "approval_id": "apr-e5fe7ab6de0644ff",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-bramble-ops",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-bramble-hana",
+      "recipient_handle": "hana.lindqvist@bramble-ops.example",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "Python",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-7116b36bb0c5fc",
+      "recipient_handle": "hana.lindqvist@bramble-ops.example",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2026-12-30T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:03:54.725321Z"
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:03:55.390774Z",
+    "created_at": "2026-12-26T14:03:55.240426Z",
+    "dispatched_at": "2026-12-26T14:03:55.311242Z",
+    "idempotency_key": "sim-send-co-thistle-biotech-pros-thistle-rachel-d05",
+    "last_error": null,
+    "outbox_id": "out-53be05063d5241ff",
+    "payload": {
+      "approval_id": "apr-75c1e857e5c642e6",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-thistle-biotech",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-thistle-rachel",
+      "recipient_handle": "rachel.sterling@thistle-lab.example",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "Python",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-ac5869b836fb78",
+      "recipient_handle": "rachel.sterling@thistle-lab.example",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2026-12-30T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:03:55.390774Z"
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:03:56.009469Z",
+    "created_at": "2026-12-26T14:03:55.854060Z",
+    "dispatched_at": "2026-12-26T14:03:55.924115Z",
+    "idempotency_key": "sim-send-co-driftwood-hr-pros-driftwood-sofia-d05",
+    "last_error": null,
+    "outbox_id": "out-3c6dc0db37b347d6",
+    "payload": {
+      "approval_id": "apr-20e1a530c37a451b",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-driftwood-hr",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-driftwood-sofia",
+      "recipient_handle": "sofia.alvarez@driftwood-hr.example",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "Python",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-5e657f56cb8473",
+      "recipient_handle": "sofia.alvarez@driftwood-hr.example",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2026-12-30T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:03:56.009469Z"
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:03:56.984109Z",
+    "created_at": "2026-12-26T14:03:56.836099Z",
+    "dispatched_at": "2026-12-26T14:03:56.904841Z",
+    "idempotency_key": "sim-send-co-kestrel-ledger-pros-kestrel-tariq-d07",
+    "last_error": null,
+    "outbox_id": "out-a9c85a4316d0488e",
+    "payload": {
+      "approval_id": "apr-5e2333d36dc749e7",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-kestrel-ledger",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-kestrel-tariq",
+      "recipient_handle": "tariq.mensah@kestrel-ledger.example",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "Python",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-dea38c61673c2b",
+      "recipient_handle": "tariq.mensah@kestrel-ledger.example",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2027-01-01T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:03:56.984109Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:03:58.223775Z",
+    "created_at": "2026-12-26T14:03:57.850692Z",
+    "dispatched_at": "2026-12-26T14:03:58.136147Z",
+    "idempotency_key": "sim-book-co-bramble-ops-pros-bramble-hana-d07",
+    "last_error": null,
+    "outbox_id": "out-a511276cd4294fad",
+    "payload": {
+      "approval_id": "apr-d601641acb9e4b42",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-bramble-ops",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-bramble-hana",
+      "qualification_evidence_ids": [
+        "sbx-inb-e11bac37d68de8"
+      ],
+      "recipient_handle": "hana.lindqvist@bramble-ops.example",
+      "slot_utc": "2027-01-04T15:00:00Z",
+      "target_stack": "Python"
+    },
+    "result": {
+      "booking_id": "book-15af155f63a6b7",
+      "calendar_event_ref": "cal-evt-f3385ec527758f",
+      "confirmation_message_id": "cal-msg-f3385ec527758f",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-01T09:00:00Z",
+      "slot_utc": "2027-01-04T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:03:58.223775Z"
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:02.719119Z",
+    "created_at": "2026-12-26T14:04:02.573013Z",
+    "dispatched_at": "2026-12-26T14:04:02.639455Z",
+    "idempotency_key": "sim-send-co-linden-freight-pros-linden-nora-d12",
+    "last_error": null,
+    "outbox_id": "out-896fbe522eca43b8",
+    "payload": {
+      "approval_id": "apr-0aac2a4aa51f4905",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-linden-freight",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-linden-nora",
+      "recipient_handle": "nora.takahashi@linden-freight.example",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "Python",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-c8079ec7557b27",
+      "recipient_handle": "nora.takahashi@linden-freight.example",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:02.719119Z"
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:03.769524Z",
+    "created_at": "2026-12-26T14:04:03.598168Z",
+    "dispatched_at": "2026-12-26T14:04:03.677987Z",
+    "idempotency_key": "sim-send-co-sorrel-med-pros-sorrel-david-d12",
+    "last_error": null,
+    "outbox_id": "out-879e39684cb7475f",
+    "payload": {
+      "approval_id": "apr-2263ffcf866b4d5c",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-sorrel-med",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-sorrel-david",
+      "recipient_handle": "david.okafor@sorrel-clinical.invalid",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "TypeScript",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-b83cf8f0ea2ef5",
+      "recipient_handle": "david.okafor@sorrel-clinical.invalid",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:03.769524Z"
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:04.602201Z",
+    "created_at": "2026-12-26T14:04:04.436894Z",
+    "dispatched_at": "2026-12-26T14:04:04.523817Z",
+    "idempotency_key": "sim-send-co-meadow-care-pros-meadow-isaac-d12",
+    "last_error": null,
+    "outbox_id": "out-108f154844d34a65",
+    "payload": {
+      "approval_id": "apr-572c1b9b5c18427e",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-meadow-care",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-meadow-isaac",
+      "recipient_handle": "isaac.lindholm@meadow-care.invalid",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "TypeScript",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-4ad5499b583748",
+      "recipient_handle": "isaac.lindholm@meadow-care.invalid",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:04.602201Z"
+  },
+  {
+    "action_type": "send_sandbox_email",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:05.239019Z",
+    "created_at": "2026-12-26T14:04:05.093606Z",
+    "dispatched_at": "2026-12-26T14:04:05.163187Z",
+    "idempotency_key": "sim-send-co-flint-routing-pros-flint-diego-d12",
+    "last_error": null,
+    "outbox_id": "out-48669fe12cbc4e89",
+    "payload": {
+      "approval_id": "apr-60b60c892e6d4d15",
+      "body_template": "Sharing verified offline pytest harness capabilities for isolated Git ticket delivery with reproducible checks.",
+      "channel": "sandbox_email",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-flint-routing",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-flint-diego",
+      "recipient_handle": "diego.castellanos@flint-dispatch.example",
+      "subject_template": "Pytest verification harness for your Python/FastAPI backlog",
+      "target_stack": "Python",
+      "template_id": "tpl-market-sim-intro",
+      "template_version": "1.0.0"
+    },
+    "result": {
+      "accepted": true,
+      "delivery_status": "delivered_local_sandbox",
+      "duplicate_replayed": false,
+      "message_id": "sbx-out-bb680948f1dc4e",
+      "recipient_handle": "diego.castellanos@flint-dispatch.example",
+      "sender": "operator@operator-agent.invalid",
+      "sent": true,
+      "sent_at_utc": "2027-01-06T09:00:00Z"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:05.239019Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:05.921178Z",
+    "created_at": "2026-12-26T14:04:05.760217Z",
+    "dispatched_at": "2026-12-26T14:04:05.829593Z",
+    "idempotency_key": "sim-book-co-kestrel-ledger-pros-kestrel-tariq-d12",
+    "last_error": null,
+    "outbox_id": "out-02a45a0031234d37",
+    "payload": {
+      "approval_id": "apr-f3eec1d7be1e42e1",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-kestrel-ledger",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-kestrel-tariq",
+      "qualification_evidence_ids": [
+        "sbx-inb-d0552c016f4483"
+      ],
+      "recipient_handle": "tariq.mensah@kestrel-ledger.example",
+      "slot_utc": "2027-01-09T15:00:00Z",
+      "target_stack": "Python"
+    },
+    "result": {
+      "booking_id": "book-ca599f460703f5",
+      "calendar_event_ref": "cal-evt-eebf84d60a7c9f",
+      "confirmation_message_id": "cal-msg-eebf84d60a7c9f",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-06T09:00:00Z",
+      "slot_utc": "2027-01-09T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:05.921178Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:06.571821Z",
+    "created_at": "2026-12-26T14:04:06.421407Z",
+    "dispatched_at": "2026-12-26T14:04:06.484753Z",
+    "idempotency_key": "sim-book-co-meadow-care-pros-meadow-isaac-d12",
+    "last_error": null,
+    "outbox_id": "out-9eeb9df279ae4e92",
+    "payload": {
+      "approval_id": "apr-d2aa3bdd89a44557",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-meadow-care",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-meadow-isaac",
+      "qualification_evidence_ids": [
+        "sbx-inb-6176038e41520a"
+      ],
+      "recipient_handle": "isaac.lindholm@meadow-care.invalid",
+      "slot_utc": "2027-01-09T15:00:00Z",
+      "target_stack": "TypeScript"
+    },
+    "result": {
+      "booking_id": "book-fa7c185f0a842e",
+      "calendar_event_ref": "cal-evt-1edab60f9ce30e",
+      "confirmation_message_id": "cal-msg-1edab60f9ce30e",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-06T09:00:00Z",
+      "slot_utc": "2027-01-09T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:06.571821Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:07.438268Z",
+    "created_at": "2026-12-26T14:04:07.280135Z",
+    "dispatched_at": "2026-12-26T14:04:07.343216Z",
+    "idempotency_key": "sim-book-co-flint-routing-pros-flint-diego-d17",
+    "last_error": null,
+    "outbox_id": "out-40104d3e76584e65",
+    "payload": {
+      "approval_id": "apr-31c1e20fc56049ea",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-flint-routing",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-flint-diego",
+      "qualification_evidence_ids": [
+        "sbx-inb-bcaf332aa415ba"
+      ],
+      "recipient_handle": "diego.castellanos@flint-dispatch.example",
+      "slot_utc": "2027-01-14T15:00:00Z",
+      "target_stack": "Python"
+    },
+    "result": {
+      "booking_id": "book-1d975525b64c61",
+      "calendar_event_ref": "cal-evt-1f72a3faa75ca2",
+      "confirmation_message_id": "cal-msg-1f72a3faa75ca2",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-11T09:00:00Z",
+      "slot_utc": "2027-01-14T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:07.438268Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:08.341942Z",
+    "created_at": "2026-12-26T14:04:08.181920Z",
+    "dispatched_at": "2026-12-26T14:04:08.243905Z",
+    "idempotency_key": "sim-book-co-linden-freight-pros-linden-nora-d19",
+    "last_error": null,
+    "outbox_id": "out-76205717ef8e472b",
+    "payload": {
+      "approval_id": "apr-6aae07da02304a88",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-linden-freight",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-linden-nora",
+      "qualification_evidence_ids": [
+        "sbx-inb-2ba689db6ae0a6"
+      ],
+      "recipient_handle": "nora.takahashi@linden-freight.example",
+      "slot_utc": "2027-01-16T15:00:00Z",
+      "target_stack": "Python"
+    },
+    "result": {
+      "booking_id": "book-dfd6394797eadc",
+      "calendar_event_ref": "cal-evt-5b18e2c4dfd94c",
+      "confirmation_message_id": "cal-msg-5b18e2c4dfd94c",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-13T09:00:00Z",
+      "slot_utc": "2027-01-16T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:08.341942Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:09.571701Z",
+    "created_at": "2026-12-26T14:04:09.406621Z",
+    "dispatched_at": "2026-12-26T14:04:09.470753Z",
+    "idempotency_key": "sim-book-co-sorrel-med-pros-sorrel-david-d19",
+    "last_error": null,
+    "outbox_id": "out-d62d2e3a1d5343f7",
+    "payload": {
+      "approval_id": "apr-b61c5a107aeb4741",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-sorrel-med",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-sorrel-david",
+      "qualification_evidence_ids": [
+        "sbx-inb-c633293f70bb4e"
+      ],
+      "recipient_handle": "david.okafor@sorrel-clinical.invalid",
+      "slot_utc": "2027-01-16T15:00:00Z",
+      "target_stack": "TypeScript"
+    },
+    "result": {
+      "booking_id": "book-f2eb9b9aa5f4c1",
+      "calendar_event_ref": "cal-evt-e29392da64cfce",
+      "confirmation_message_id": "cal-msg-e29392da64cfce",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-13T09:00:00Z",
+      "slot_utc": "2027-01-16T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:09.571701Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:16.858291Z",
+    "created_at": "2026-12-26T14:04:16.688987Z",
+    "dispatched_at": "2026-12-26T14:04:16.758010Z",
+    "idempotency_key": "sim-book-co-tamarind-grid-pros-tamarind-samir-d24",
+    "last_error": null,
+    "outbox_id": "out-f80c900501664c31",
+    "payload": {
+      "approval_id": "apr-de7462c409d4436c",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-tamarind-grid",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-tamarind-samir",
+      "qualification_evidence_ids": [
+        "sbx-inb-a2e764a407f5d8"
+      ],
+      "recipient_handle": "samir.patel@tamarind-energy.example",
+      "slot_utc": "2027-01-21T15:00:00Z",
+      "target_stack": "TypeScript"
+    },
+    "result": {
+      "booking_id": "book-aec44b3991f795",
+      "calendar_event_ref": "cal-evt-65bb79e1c9d0d2",
+      "confirmation_message_id": "cal-msg-65bb79e1c9d0d2",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-18T09:00:00Z",
+      "slot_utc": "2027-01-21T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:16.858291Z"
+  },
+  {
+    "action_type": "book_call",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:17.519422Z",
+    "created_at": "2026-12-26T14:04:17.359736Z",
+    "dispatched_at": "2026-12-26T14:04:17.420431Z",
+    "idempotency_key": "sim-book-co-marigold-insure-pros-marigold-benjamin-d24",
+    "last_error": null,
+    "outbox_id": "out-87c9698fa2bb4292",
+    "payload": {
+      "approval_id": "apr-d990a1bf160440de",
+      "claim_ids": [
+        "factory_contract_v1",
+        "isolated_git_and_pytest_gate"
+      ],
+      "company_id": "co-marigold-insure",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-marigold-benjamin",
+      "qualification_evidence_ids": [
+        "sbx-inb-72d48a70475d21"
+      ],
+      "recipient_handle": "benjamin.brooks@marigold-claims.example",
+      "slot_utc": "2027-01-21T15:00:00Z",
+      "target_stack": "Python"
+    },
+    "result": {
+      "booking_id": "book-08062d7243fe60",
+      "calendar_event_ref": "cal-evt-3e962ee4f7b2c4",
+      "confirmation_message_id": "cal-msg-3e962ee4f7b2c4",
+      "confirmed": true,
+      "duplicate_replayed": false,
+      "recorded_at_utc": "2027-01-18T09:00:00Z",
+      "slot_utc": "2027-01-21T15:00:00Z",
+      "status": "confirmed_booked"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:17.519422Z"
+  },
+  {
+    "action_type": "delivery_submit_order",
+    "attempt_count": 1,
+    "completed_at": "2026-12-26T14:04:18.125366Z",
+    "created_at": "2026-12-26T14:04:17.996654Z",
+    "dispatched_at": "2026-12-26T14:04:18.057247Z",
+    "idempotency_key": "sim-pilot-submit-bramble-1",
+    "last_error": null,
+    "outbox_id": "out-d93ae80a34cb44d3",
+    "payload": {
+      "approval_id": "apr-930a54a912c44643",
+      "claim_ids": [
+        "factory_contract_v1"
+      ],
+      "client_name": "Bramble Ops Systems",
+      "company_id": "co-bramble-ops",
+      "kind": "new_product",
+      "order_id": "ord-bramble-001",
+      "product_id": "verified-delivery-harness",
+      "prospect_id": "pros-bramble-hana",
+      "request_text": "Execute isolated FastAPI pytest verification harness pilot.",
+      "run_id": "run-bramble-001",
+      "target_stack": "Python",
+      "virtual_now": "2027-01-20T09:00:00Z",
+      "world": {
+        "env": "market_sim_offline"
+      }
+    },
+    "result": {
+      "accepted": true,
+      "message": "Simulated pilot order queued offline.",
+      "product_id": "ord-bramble-001"
+    },
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "task_id": null,
+    "updated_at": "2026-12-26T14:04:18.125366Z"
+  }
+]

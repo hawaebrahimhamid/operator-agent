@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import math
 import threading
+from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
 from operator_agent.config import is_sensitive_key, redact_text
+
+DEFAULT_MAX_RETIRED_SECRETS = 256
 
 LIFECYCLE_ACTIVE = "active"
 LIFECYCLE_STOPPED = "stopped"
@@ -156,9 +159,29 @@ class SessionCredentials:
 class RuntimeStateRegistry:
     """Thread-safe RAM registry for ephemeral World MCP tokens and webhook secrets."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, max_retired_secrets: int = DEFAULT_MAX_RETIRED_SECRETS) -> None:
+        if (
+            isinstance(max_retired_secrets, bool)
+            or not isinstance(max_retired_secrets, int)
+            or max_retired_secrets < 0
+        ):
+            raise RuntimeStateError("max_retired_secrets must be a non-negative integer.")
         self._lock = threading.Lock()
         self._sessions: dict[str, SessionCredentials] = {}
+        self._max_retired_secrets = max_retired_secrets
+        self._retired_secrets: deque[str] = deque()
+
+    def _retire_secret_values(self, secrets: Sequence[str]) -> None:
+        if self._max_retired_secrets == 0:
+            return
+        for val in secrets:
+            if not isinstance(val, str) or not val:
+                continue
+            if val in self._retired_secrets:
+                self._retired_secrets.remove(val)
+            self._retired_secrets.append(val)
+            while len(self._retired_secrets) > self._max_retired_secrets:
+                self._retired_secrets.popleft()
 
     def __repr__(self) -> str:
         with self._lock:
@@ -219,6 +242,11 @@ class RuntimeStateRegistry:
                 store_key=store_key,
                 lifecycle_state=lifecycle,
             )
+            if existing is not None:
+                active_new = set(creds.secret_values())
+                self._retire_secret_values(
+                    [s for s in existing.secret_values() if s not in active_new]
+                )
             self._sessions[sid] = creds
             return creds
 
@@ -246,6 +274,10 @@ class RuntimeStateRegistry:
                     store_key=existing.store_key,
                     lifecycle_state=LIFECYCLE_STOPPED,
                 )
+                active_kept = set(creds.secret_values())
+                self._retire_secret_values(
+                    [s for s in existing.secret_values() if s not in active_kept]
+                )
             self._sessions[sid] = creds
             return creds
 
@@ -258,19 +290,23 @@ class RuntimeStateRegistry:
     def revoke_session(self, session_id: str) -> None:
         """Remove all ephemeral credentials for `session_id` from memory."""
         with self._lock:
-            self._sessions.pop(session_id, None)
+            removed = self._sessions.pop(session_id, None)
+            if removed is not None:
+                self._retire_secret_values(removed.secret_values())
 
     def clear(self) -> None:
         """Clear all ephemeral runtime state (e.g. test isolation or process shutdown)."""
         with self._lock:
             self._sessions.clear()
+            self._retired_secrets.clear()
 
     def all_secret_values(self) -> tuple[str, ...]:
-        """Collect all known session secrets across RAM entries for redaction."""
+        """Collect all known active and bounded retired session secrets for redaction."""
         with self._lock:
             values: list[str] = []
             for creds in self._sessions.values():
                 values.extend(creds.secret_values())
+            values.extend(self._retired_secrets)
             return tuple(sorted({v for v in values if v}, key=len, reverse=True))
 
 
