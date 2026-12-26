@@ -34,9 +34,17 @@ Each model turn receives a freshly assembled, role-scoped `context_payload` cons
 
 - **Strict Safety Margin (`enforce_runner_context_budget`):** Every final model call checks estimated tokens against `max_context_tokens` minus a `5%` safety margin (`DEFAULT_CONTEXT_SAFETY_MARGIN_RATIO = Decimal("0.05")`, min 16 tokens) so character-based estimation cannot silently exceed provider context windows.
 - **Preservation Under Trimming:** Compaction trims oldest `prior_turns_history` and non-critical summary lists first while preserving `system_prompt`, `shared_facts`, `preserved_fields`, and `inbound_reply_data`, and raises `ContextBudgetExceededError` fail-closed if mandatory fields cannot fit ([tests/test_context_budgets_step8.py](file:///d:/TRP/Operator_Agent/tests/test_context_budgets_step8.py)).
-- **Measured Simulation Context Footprint ([traces/market_sim_28d.jsonl](file:///d:/TRP/Operator_Agent/traces/market_sim_28d.jsonl)):** Across all 52 offline simulation trace events:
+- **Measured Simulation Context Footprint ([traces/market_sim_28d.jsonl](file:///d:/TRP/Operator_Agent/traces/market_sim_28d.jsonl)):** Across all `52` offline simulation trace events (`step_index` `0`–`51`), all context assemblies stay strictly below their `max_context_tokens` bounds:
   - `research-agent` context tokens: `2424`–`2427` (`<= 3072`)
   - `outreach-agent` context tokens: `2301`–`2377` (`<= 3072`)
   - `conversation-agent` context tokens: `2902`–`3367` (`<= 4096`)
   - `pilot-delivery-agent` context tokens: `2124` (`<= 3072`)
   - `lead-agent` context tokens: `2274`–`3757` (`<= 4096`)
+  *(Honest note: `"task_id": "ta[REDACTED]"` appears in trace metadata because `config.py`'s `sk-` redaction pattern matches the substring inside `task-`; no real secret existed.)*
+- **Representative Context Samples & Deterministic Budget Trimming ([traces/context_samples_and_compaction.json](file:///d:/TRP/Operator_Agent/traces/context_samples_and_compaction.json)):** Exercising `ContextAssembler` + `enforce_runner_context_budget` with `24` injected `prior_turns_history` entries and synthetic secrets/untrusted bodies/pricing drafts confirms all 5 roles trim oldest history cleanly while keeping `preserved_fields` and stripping excluded sources:
+  - `lead-agent` (`4096`): pre-trim `4341` -> post-trim `3792` (`19/24` turns kept; `untrusted_email_body` stripped)
+  - `research-agent` (`3072`): pre-trim `5149` -> post-trim `2884` (`3/24` turns kept; `other_prospects` excluded)
+  - `outreach-agent` (`3072`): pre-trim `3975` -> post-trim `2802` (`5/24` turns kept; `untrusted_email_body` & `other_prospects` excluded)
+  - `conversation-agent` (`4096`): pre-trim `5597` -> post-trim `3815` (`9/24` turns kept; sanitized `untrusted_input` preserved)
+  - `pilot-delivery-agent` (`3072`): pre-trim `4520` -> post-trim `2814` (`9/24` turns kept; `sales_pricing_negotiation_drafts` stripped)
+- **Scope-Level SQLite Compaction Proof:** Exercised in [memory/persistence_lifecycle_sample.json](file:///d:/TRP/Operator_Agent/memory/persistence_lifecycle_sample.json) (`compact_scope()` retains permanent opt-outs and confirmed bookings while compacting non-durable chatter/notes).

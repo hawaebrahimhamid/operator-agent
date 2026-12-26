@@ -1,0 +1,502 @@
+[
+  {
+    "completed_at": "2026-12-26T15:12:42.662215Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-bramble-ops:pros-bramble-hana",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:42.662215Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:43.035577Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-kestrel-ledger:pros-kestrel-tariq",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:43.035577Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:43.393394Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-thistle-biotech:pros-thistle-rachel",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:43.393394Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:43.745050Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-granite-banking:pros-granite-arthur",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:43.745050Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:44.330534Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-linden-freight:pros-linden-nora",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:44.330534Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:44.683192Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-sorrel-med:pros-sorrel-david",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:44.683192Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:45.068407Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-driftwood-hr:pros-driftwood-sofia",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:45.068407Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:45.447171Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-tamarind-grid:pros-tamarind-samir",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:45.447171Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:46.523282Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-bramble-ops:pros-bramble-hana",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:46.523282Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:47.209546Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-thistle-biotech:pros-thistle-rachel",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:47.209546Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:47.811070Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-driftwood-hr:pros-driftwood-sofia",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:47.811070Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:48.750188Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-kestrel-ledger:pros-kestrel-tariq",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:48.750188Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:49.453106Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-bramble-ops:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:12:49.453106Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:49.830294Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-rowan-robotics:pros-rowan-elena",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:49.830294Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:50.192389Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-alder-commerce:pros-alder-claire",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:50.192389Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:50.567280Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-marigold-insure:pros-marigold-benjamin",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:50.567280Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:51.083827Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-harborstone-bi:pros-harborstone-felix",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:51.083827Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:51.448360Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-obsidian-telemetry:pros-obsidian-victor",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:51.448360Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:52.324356Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-meadow-care:pros-meadow-isaac",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:52.324356Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:52.686768Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-flint-routing:pros-flint-diego",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:52.686768Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:53.560053Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-vermilion-sec:pros-vermilion-amara",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:12:53.560053Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:54.451284Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-linden-freight:pros-linden-nora",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:54.451284Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:55.032273Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-sorrel-med:pros-sorrel-david",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:55.032273Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:55.617068Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-meadow-care:pros-meadow-isaac",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:55.617068Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:56.208059Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "outreach:co-flint-routing:pros-flint-diego",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2026-12-26T15:12:56.208059Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:56.871707Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-kestrel-ledger:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:12:56.871707Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:57.950689Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-meadow-care:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:12:57.950689Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:58.782597Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-flint-routing:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:12:58.782597Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:12:59.649433Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-linden-freight:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:12:59.649433Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:00.295627Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-sorrel-med:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:13:00.295627Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:00.692111Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-cypress-tax:pros-cypress-karen",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:00.692111Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:01.030765Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-ironwood-erp:pros-ironwood-marcus",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:01.030765Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:01.390076Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-pebble-payroll:pros-pebble-linnea",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:01.390076Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:01.741835Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-juniper-docs:pros-juniper-maya",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:01.741835Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:02.177773Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-quartz-retail:pros-quartz-jonah",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:02.177773Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:02.649015Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-willow-media:pros-willow-tessa",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:02.649015Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:03.619712Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-basalt-civic:pros-basalt-gregory",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:03.619712Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:03.975392Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-clover-education:pros-clover-priya",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:03.975392Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:04.324030Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-amberfield-agri:pros-amberfield-lucas",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:04.324030Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:04.686787Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-garnet-arch:pros-garnet-kevin",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:04.686787Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:05.256928Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-saffron-travel:pros-saffron-nadia",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:05.256928Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:05.583354Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-topaz-bio:pros-topaz-daniel",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:05.583354Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:05.937960Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-oakbridge-grants:pros-oakbridge-miriam",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:05.937960Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:06.265210Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-copper-solar:pros-copperline-andre",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:06.265210Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:06.614354Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "research:co-slate-analytics:pros-slate-helena",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "research_prospect",
+    "updated_at": "2026-12-26T15:13:06.614354Z"
+  },
+  {
+    "completed_at": null,
+    "current_step": "waiting_owner_approval",
+    "session_id": "sess-market-sim-28d",
+    "status": "waiting_approval",
+    "target_key": "outreach:co-tamarind-grid:pros-tamarind-samir",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2027-01-18T09:00:00Z"
+  },
+  {
+    "completed_at": null,
+    "current_step": "waiting_owner_approval",
+    "session_id": "sess-market-sim-28d",
+    "status": "waiting_approval",
+    "target_key": "outreach:co-marigold-insure:pros-marigold-benjamin",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "initial_outreach",
+    "updated_at": "2027-01-18T09:00:00Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:07.969807Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-tamarind-grid:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:13:07.969807Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:09.014065Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "booking:co-marigold-insure:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "book_qualified_call",
+    "updated_at": "2026-12-26T15:13:09.014065Z"
+  },
+  {
+    "completed_at": "2026-12-26T15:13:09.611683Z",
+    "current_step": "handoff_ready_for_lead",
+    "session_id": "sess-market-sim-28d",
+    "status": "completed",
+    "target_key": "pilot:co-bramble-ops:verified-delivery-harness",
+    "task_id": "[REDACTED_TASK_ID]",
+    "task_type": "pilot_delivery",
+    "updated_at": "2026-12-26T15:13:09.611683Z"
+  }
+]

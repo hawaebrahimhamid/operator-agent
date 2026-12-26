@@ -1,0 +1,283 @@
+{
+  "agents": {
+    "conversation-agent": {
+      "assembled_base_tokens": 3830,
+      "context_truncated": true,
+      "excluded_sources": [
+        "runtime.raw_secrets",
+        "other_prospects"
+      ],
+      "max_context_tokens_budget": 4096,
+      "original_counts": {
+        "active_tasks": 0,
+        "approvals_for_prospect": 0,
+        "approved_pilot_orders": 0,
+        "pending_handoffs": 0,
+        "prior_turns_history": 24,
+        "product_catalog": 0,
+        "prospect_stage_summaries": 0,
+        "scoped_prospect_memory": 1,
+        "scoped_work_memory": 0,
+        "sent_history": 0
+      },
+      "other_prospect_absent": true,
+      "post_trim_final_tokens": 3815,
+      "pre_trim_payload_tokens_with_24_prior_turns": 5597,
+      "preserved_fields": {
+        "active_commitments": [],
+        "opted_out": false,
+        "product_version": "1.0.0",
+        "prospect_id": "pros-sample-ctx",
+        "qualification_criteria": {
+          "authority_verified": true,
+          "commercial_fit": null,
+          "opted_out": false,
+          "stack_fit": true
+        }
+      },
+      "pricing_draft_stripped_when_excluded": null,
+      "raw_email_body_stripped_when_excluded": null,
+      "secret_absent": true,
+      "surviving_prior_turns_count": 9,
+      "top_level_context_keys": [
+        "agent_id",
+        "allowed_tools",
+        "context_truncated",
+        "original_counts",
+        "preserved_fields",
+        "prior_turns_history",
+        "product_id",
+        "scoped_prospect_memory",
+        "session_id",
+        "shared_facts",
+        "truncated_sections",
+        "untrusted_input"
+      ],
+      "truncated_sections": [
+        "compacted_shared_facts",
+        "prior_turns_history"
+      ]
+    },
+    "lead-agent": {
+      "assembled_base_tokens": 2204,
+      "context_truncated": true,
+      "excluded_sources": [
+        "runtime.raw_secrets",
+        "prospect.untrusted_email_bodies"
+      ],
+      "max_context_tokens_budget": 4096,
+      "original_counts": {
+        "active_tasks": 0,
+        "approvals_for_prospect": 0,
+        "approved_pilot_orders": 0,
+        "pending_handoffs": 0,
+        "prior_turns_history": 24,
+        "product_catalog": 2,
+        "prospect_stage_summaries": 2,
+        "scoped_prospect_memory": 0,
+        "scoped_work_memory": 0,
+        "sent_history": 0
+      },
+      "other_prospect_absent": true,
+      "post_trim_final_tokens": 3792,
+      "pre_trim_payload_tokens_with_24_prior_turns": 4341,
+      "preserved_fields": {
+        "active_approvals": [],
+        "goal_metric": {
+          "horizon_days": 28,
+          "metric": "qualified_calls_booked",
+          "target": 4
+        },
+        "opted_out_accounts": [],
+        "qualified_calls_booked": 0
+      },
+      "pricing_draft_stripped_when_excluded": null,
+      "raw_email_body_stripped_when_excluded": true,
+      "secret_absent": true,
+      "surviving_prior_turns_count": 19,
+      "top_level_context_keys": [
+        "agent_id",
+        "allowed_tools",
+        "context_truncated",
+        "original_counts",
+        "preserved_fields",
+        "prior_turns_history",
+        "product_id",
+        "scoped_prospect_memory",
+        "session_id",
+        "shared_facts",
+        "truncated_sections",
+        "untrusted_input"
+      ],
+      "truncated_sections": [
+        "compacted_shared_facts",
+        "prior_turns_history"
+      ]
+    },
+    "outreach-agent": {
+      "assembled_base_tokens": 1987,
+      "context_truncated": true,
+      "excluded_sources": [
+        "runtime.raw_secrets",
+        "prospect.untrusted_email_bodies",
+        "other_prospects"
+      ],
+      "max_context_tokens_budget": 3072,
+      "original_counts": {
+        "active_tasks": 0,
+        "approvals_for_prospect": 0,
+        "approved_pilot_orders": 0,
+        "pending_handoffs": 0,
+        "prior_turns_history": 24,
+        "product_catalog": 0,
+        "prospect_stage_summaries": 0,
+        "scoped_prospect_memory": 1,
+        "scoped_work_memory": 0,
+        "sent_history": 0
+      },
+      "other_prospect_absent": true,
+      "post_trim_final_tokens": 2802,
+      "pre_trim_payload_tokens_with_24_prior_turns": 3975,
+      "preserved_fields": {
+        "opted_out": false,
+        "pricing_approval_status": "pending_owner_confirmation",
+        "product_version": "1.0.0",
+        "prospect_id": "pros-sample-ctx"
+      },
+      "pricing_draft_stripped_when_excluded": null,
+      "raw_email_body_stripped_when_excluded": true,
+      "secret_absent": true,
+      "surviving_prior_turns_count": 5,
+      "top_level_context_keys": [
+        "agent_id",
+        "allowed_tools",
+        "context_truncated",
+        "original_counts",
+        "preserved_fields",
+        "prior_turns_history",
+        "product_id",
+        "scoped_prospect_memory",
+        "session_id",
+        "shared_facts",
+        "truncated_sections",
+        "untrusted_input"
+      ],
+      "truncated_sections": [
+        "compacted_shared_facts",
+        "prior_turns_history"
+      ]
+    },
+    "pilot-delivery-agent": {
+      "assembled_base_tokens": 1637,
+      "context_truncated": true,
+      "excluded_sources": [
+        "runtime.raw_secrets",
+        "sales_pricing_negotiation_drafts",
+        "other_prospects"
+      ],
+      "max_context_tokens_budget": 3072,
+      "original_counts": {
+        "active_tasks": 0,
+        "approvals_for_prospect": 0,
+        "approved_pilot_orders": 0,
+        "pending_handoffs": 0,
+        "prior_turns_history": 24,
+        "product_catalog": 0,
+        "prospect_stage_summaries": 0,
+        "scoped_prospect_memory": 0,
+        "scoped_work_memory": 0,
+        "sent_history": 0
+      },
+      "other_prospect_absent": true,
+      "post_trim_final_tokens": 2814,
+      "pre_trim_payload_tokens_with_24_prior_turns": 4520,
+      "preserved_fields": {
+        "approval_record_id": null,
+        "channel_contract": {
+          "channel_type": "week2_factory_adapter",
+          "contract_name": "factory@1.0.0",
+          "max_concurrent_pilots": 1
+        },
+        "order_id": null,
+        "product_id": "verified-delivery-harness",
+        "product_version": "1.0.0",
+        "prospect_id": "pros-sample-ctx"
+      },
+      "pricing_draft_stripped_when_excluded": true,
+      "raw_email_body_stripped_when_excluded": null,
+      "secret_absent": true,
+      "surviving_prior_turns_count": 9,
+      "top_level_context_keys": [
+        "agent_id",
+        "allowed_tools",
+        "context_truncated",
+        "original_counts",
+        "preserved_fields",
+        "prior_turns_history",
+        "product_id",
+        "scoped_prospect_memory",
+        "session_id",
+        "shared_facts",
+        "truncated_sections",
+        "untrusted_input"
+      ],
+      "truncated_sections": [
+        "compacted_shared_facts",
+        "prior_turns_history"
+      ]
+    },
+    "research-agent": {
+      "assembled_base_tokens": 2339,
+      "context_truncated": true,
+      "excluded_sources": [
+        "runtime.raw_secrets",
+        "other_prospects"
+      ],
+      "max_context_tokens_budget": 3072,
+      "original_counts": {
+        "active_tasks": 0,
+        "approvals_for_prospect": 0,
+        "approved_pilot_orders": 0,
+        "pending_handoffs": 0,
+        "prior_turns_history": 24,
+        "product_catalog": 0,
+        "prospect_stage_summaries": 0,
+        "scoped_prospect_memory": 1,
+        "scoped_work_memory": 0,
+        "sent_history": 0
+      },
+      "other_prospect_absent": true,
+      "post_trim_final_tokens": 2884,
+      "pre_trim_payload_tokens_with_24_prior_turns": 5149,
+      "preserved_fields": {
+        "authority_verified": true,
+        "opted_out": false,
+        "prospect_id": "pros-sample-ctx",
+        "stack_fit": true
+      },
+      "pricing_draft_stripped_when_excluded": null,
+      "raw_email_body_stripped_when_excluded": null,
+      "secret_absent": true,
+      "surviving_prior_turns_count": 3,
+      "top_level_context_keys": [
+        "agent_id",
+        "allowed_tools",
+        "context_truncated",
+        "original_counts",
+        "preserved_fields",
+        "prior_turns_history",
+        "product_id",
+        "scoped_prospect_memory",
+        "session_id",
+        "shared_facts",
+        "truncated_sections",
+        "untrusted_input"
+      ],
+      "truncated_sections": [
+        "prior_turns_history"
+      ]
+    }
+  },
+  "kind": "offline_context_assembly_and_budget_trimming_evidence",
+  "note": "Generated by actual ContextAssembler and enforce_runner_context_budget against registries/ and isolated SQLite state."
+}

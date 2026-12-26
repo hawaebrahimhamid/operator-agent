@@ -38,12 +38,12 @@ Operator_Agent/
 ├── schemas/                      # JSON Schemas (owner.v1, product.v1, agent.v1)
 ├── docs/POLICY_AND_MEMORY_DESIGN.md
 ├── market/                       # Exported 28-day offline simulation artifacts
-├── memory/                       # Exported SQLite WAL prospect/work/business/outbox/event-ledger JSON snapshots
-├── evals/                        # Measured offline evaluation results (eval_results.json)
-├── traces/                       # Redacted simulation trace log (market_sim_28d.jsonl) & summary
+├── memory/                       # Exported SQLite WAL snapshots, checkpoints & lifecycle recovery proof
+├── evals/                        # Structured evaluation cases (EVAL_CASES.md) & 26-file suite results
+├── traces/                       # Redacted simulation traces, summary & context assembly samples
 ├── tests/                        # 26 automated offline test suites (301 tests)
 ├── interim/                      # Preserved Week 3 Interim World v3 & scenarios (unmodified)
-├── OFFER.md / RULES.md / ARCHITECTURE.md / CONTEXT.md / AUTONOMY.md / FAILURES.md / RESULTS.md / CLAIMS.md / BUSINESS_GOAL.md
+├── OFFER.md / RULES.md / MEMORY.md / ARCHITECTURE.md / CONTEXT.md / AUTONOMY.md / FAILURES.md / RESULTS.md / CLAIMS.md / OWNER_DECISION_NOTE.md / BUSINESS_GOAL.md
 ├── .env.example
 ├── .gitignore
 └── pyproject.toml

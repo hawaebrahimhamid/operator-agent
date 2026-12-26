@@ -1,9 +1,22 @@
-[
-  "business_memory",
-  "event_ledger",
-  "memory_compactions",
-  "outbox_actions",
-  "prospect_memory",
-  "task_checkpoints",
-  "work_memory"
-]
+{
+  "session_id": "sess-market-sim-28d",
+  "source": "Deterministic 28-day offline MarketSimulationRunner SQLite WAL (seed=20261226)",
+  "table_row_counts": {
+    "approved_templates": 1,
+    "business_memory": 3,
+    "business_overlays": 3,
+    "event_ledger": 823,
+    "idempotency_records": 1,
+    "inbox_events": 0,
+    "memory_compactions": 0,
+    "outbox_actions": 17,
+    "owner_approvals": 22,
+    "owner_auth_nonces": 25,
+    "owner_global_controls": 0,
+    "prospect_memory": 75,
+    "sessions": 1,
+    "task_checkpoints": 50,
+    "work_memory": 115,
+    "world_action_audit": 0
+  }
+}

@@ -1,137 +1,655 @@
 {
-  "kind": "offline_pytest_evaluation_results",
+  "kind": "complete_offline_pytest_evaluation_results",
   "environment": "offline_deterministic",
+  "submitted_commit_baseline": "31edc500d4816de0f92e03bbca2ac805b73c13df",
   "live_market_week_runs": 0,
   "live_openrouter_runs": 0,
-  "total_eval_tests_passed": 193,
+  "total_test_files": 26,
+  "total_eval_tests_passed": 301,
   "total_eval_tests_failed": 0,
+  "total_duration_s": 367.126,
   "suites": [
     {
-      "suite_id": "registries_and_product_swap",
+      "suite_id": "agent_step1_foundation_and_budgets",
       "test_files": [
-        "tests/test_registries.py"
+        "tests/test_basic_agent_step1.py"
       ],
-      "exit_code": 0,
-      "passed": 5,
-      "failed": 0,
-      "duration_s": 4.828,
-      "pytest_summary": ".....                                                                    [100%]"
-    },
-    {
-      "suite_id": "policy_approvals_and_stale_pricing",
-      "test_files": [
-        "tests/test_policy_and_approvals.py"
+      "test_functions_count": 7,
+      "test_functions": [
+        "test_research_agent_receives_filtered_secret_free_context_and_masks_unapproved_pricing",
+        "test_research_agent_executes_read_product_registry_commits_budget_and_traces",
+        "test_unauthorized_tool_and_missing_tool_name_blocked_and_budget_released",
+        "test_untrusted_input_cannot_execute_tools_even_permitted_ones",
+        "test_invalid_structured_model_output_rejected_and_budget_released",
+        "test_no_secrets_leak_into_agent_context_or_traces_on_error_or_success",
+        "test_context_budget_and_agent_daily_cap_enforced"
       ],
-      "exit_code": 0,
-      "passed": 16,
-      "failed": 0,
-      "duration_s": 11.516,
-      "pytest_summary": "................                                                         [100%]"
-    },
-    {
-      "suite_id": "memory_checkpoints_and_outbox",
-      "test_files": [
-        "tests/test_memory_and_persistence.py"
-      ],
-      "exit_code": 0,
-      "passed": 6,
-      "failed": 0,
-      "duration_s": 5.219,
-      "pytest_summary": "......                                                                   [100%]"
-    },
-    {
-      "suite_id": "context_recipes_and_token_budgets",
-      "test_files": [
-        "tests/test_context_budgets_step8.py"
-      ],
+      "methodology": "Pydantic output validation, untrusted input blocks, secret redaction, and per-agent daily budget caps.",
       "exit_code": 0,
       "passed": 7,
       "failed": 0,
-      "duration_s": 6.171,
+      "duration_s": 4.11,
       "pytest_summary": ".......                                                                  [100%]"
     },
     {
-      "suite_id": "tool_restrictions_and_isolation",
+      "suite_id": "context_recipes_trimming_and_preservation",
       "test_files": [
-        "tests/test_tool_restrictions_step9.py"
+        "tests/test_context_budgets_step8.py"
       ],
+      "test_functions_count": 7,
+      "test_functions": [
+        "test_step8_final_model_input_budget_enforced_across_all_six_agent_paths",
+        "test_step8_multi_turn_prior_turns_history_trimmed_deterministically_before_generate",
+        "test_step8_conversation_retains_untrusted_inbound_reply_and_fails_closed_when_oversized",
+        "test_step8_pilot_delivery_isolation_when_prospect_id_none_vs_specific_prospect",
+        "test_step8_recursive_filtering_strips_nested_untrusted_and_pricing_keeping_neighbors",
+        "test_step8_lead_uses_compacted_shared_facts_and_no_pending_handoff_duplication",
+        "test_step8_all_registry_preserved_fields_survive_trimming_and_missing_fails_closed"
+      ],
+      "methodology": "Exact max_context_tokens (5% margin) trimming across all roles while keeping preserved fields intact.",
       "exit_code": 0,
-      "passed": 15,
+      "passed": 7,
       "failed": 0,
-      "duration_s": 13.563,
-      "pytest_summary": "...............                                                          [100%]"
+      "duration_s": 11.375,
+      "pytest_summary": ".......                                                                  [100%]"
     },
     {
-      "suite_id": "handoffs_and_structured_outputs",
+      "suite_id": "operator_contract_core_lifecycle",
+      "test_files": [
+        "tests/test_contract_core.py"
+      ],
+      "test_functions_count": 6,
+      "test_functions": [
+        "test_describe_identity_and_unknown_tool_rejection",
+        "test_adapter_enforces_configured_test_only_schema_spec",
+        "test_start_session_idempotency_conflict_and_no_db_secrets",
+        "test_deliver_idempotency_conflict_and_once_only_hook",
+        "test_durable_stop_blocks_world_writes_across_restart",
+        "test_deliver_stop_race_returns_rejected_and_preserves_replay"
+      ],
+      "methodology": "Five Operator contract tools, stop/deliver race condition protection, and replay integrity.",
+      "exit_code": 0,
+      "passed": 6,
+      "failed": 0,
+      "duration_s": 7.61,
+      "pytest_summary": "......                                                                   [100%]"
+    },
+    {
+      "suite_id": "conversation_agent_untrusted_and_booking",
+      "test_files": [
+        "tests/test_conversation_agent_step5.py"
+      ],
+      "test_functions_count": 11,
+      "test_functions": [
+        "test_conversation_registry_permissions_and_forbidden_tools",
+        "test_conversation_context_assembly_approvals_commitments_and_compaction",
+        "test_read_reply_missing_and_prompt_injection_resistance",
+        "test_mark_opt_out_permanent_cross_session_and_allowed_during_kill_switch",
+        "test_draft_reply_evidence_objections_draft_product_stack_and_pricing_validation",
+        "test_request_approval_idempotent_pending_and_never_self_approves",
+        "test_book_call_enforces_all_four_qualification_criteria",
+        "test_book_call_approval_gates_expiry_transport_failures_and_single_use_consumption",
+        "test_book_call_duplicate_prevention_and_crash_reconciliation",
+        "test_conversation_budget_one_fifty_and_eight_turns",
+        "test_conversation_supervisor_ownership_handoff_and_secret_sanitation"
+      ],
+      "methodology": "Untrusted email isolation, prompt-injection resistance, 4-criteria qualification, and duplicate booking prevention.",
+      "exit_code": 0,
+      "passed": 11,
+      "failed": 0,
+      "duration_s": 15.813,
+      "pytest_summary": "...........                                                              [100%]"
+    },
+    {
+      "suite_id": "handoff_coordinator_and_no_chaining",
       "test_files": [
         "tests/test_handoffs_step7.py"
       ],
+      "test_functions_count": 9,
+      "test_functions": [
+        "test_step7_strict_schema_validation_rejects_extra_wrong_types_secrets_and_conflicts",
+        "test_step7_lead_dispatches_single_specialist_without_auto_chaining",
+        "test_step7_task_ownership_completed_and_cancelled_replay_and_include_completed",
+        "test_step7_lead_acknowledgement_versioned_lineage_and_idempotent_replay",
+        "test_step7_safety_gates_unsupported_stack_optout_draft_product_pilot_prereqs_and_kill_switches",
+        "test_step7_max_turns_incomplete_and_outbox_needs_reconciliation_halt_blind_retry",
+        "test_step7_secret_redaction_untrusted_isolation_and_context_token_budget",
+        "test_step7_explicit_lead_stepped_pipeline_reaches_approved_pilot_without_auto_chaining",
+        "test_step7_conversation_handoff_and_failure_approval_checkpoints"
+      ],
+      "methodology": "Lead-only task ownership, single-step structured HandoffEnvelopes, and reconciliation halts.",
       "exit_code": 0,
       "passed": 9,
       "failed": 0,
-      "duration_s": 12.359,
+      "duration_s": 18.328,
       "pytest_summary": ".........                                                                [100%]"
     },
     {
-      "suite_id": "week2_factory_adapter_and_pilots",
+      "suite_id": "lead_agent_planning_and_dispatch",
       "test_files": [
-        "tests/test_week2_factory_adapter.py",
-        "tests/test_phase7_runtime_wiring.py",
-        "tests/test_pilot_delivery_step6.py"
+        "tests/test_lead_agent_step2.py"
       ],
+      "test_functions_count": 12,
+      "test_functions": [
+        "test_lead_context_assembly_preserves_fields_and_excludes_secrets_and_bodies",
+        "test_lead_context_trimming_never_evicts_preserved_fields",
+        "test_read_pipeline_tool_returns_verified_snapshot",
+        "test_dispatch_task_persists_durable_assignment_without_running_specialist",
+        "test_dispatch_task_rejects_unknown_agent_self_dispatch_and_opted_out_targets",
+        "test_dispatch_task_idempotent_replay_and_conflict_rejection",
+        "test_record_forecast_persists_pacing_to_work_memory_and_ledger",
+        "test_escalate_owner_routing_and_honest_local_delivery_status",
+        "test_global_and_session_kill_switches_block_all_lead_writes",
+        "test_lead_blocks_disallowed_tools_write_scopes_and_untrusted_input",
+        "test_lead_enforces_max_turns_and_cumulative_daily_budget",
+        "test_lead_scrubs_secrets_in_outputs_storage_and_traces"
+      ],
+      "methodology": "Lead context isolation, pipeline snapshot, idempotent task dispatch, forecasts, and kill switches.",
       "exit_code": 0,
-      "passed": 17,
+      "passed": 12,
       "failed": 0,
-      "duration_s": 67.453,
-      "pytest_summary": ".................                                                        [100%]"
+      "duration_s": 10.688,
+      "pytest_summary": "............                                                             [100%]"
     },
     {
-      "suite_id": "market_sim_31_teams_5_behaviors_28d",
+      "suite_id": "memory_scopes_compaction_and_recovery",
       "test_files": [
-        "tests/test_phase8_market_sim.py"
+        "tests/test_memory_and_persistence.py"
       ],
+      "test_functions_count": 6,
+      "test_functions": [
+        "test_three_memory_scopes_isolated_and_business_versioned",
+        "test_replacement_forgetting_and_immutable_protection",
+        "test_compaction_preserves_opt_outs_approvals_bookings_and_commitments",
+        "test_restart_recovery_resumes_pending_work_without_repeating_completed_action",
+        "test_interrupted_dispatching_reconciles_safely_without_blind_retry",
+        "test_kill_switch_blocks_outbox_and_no_secrets_persisted"
+      ],
+      "methodology": "Prospect/work/business isolation, replacement lineage, opt-out immutability triggers, compaction, and restart recovery.",
       "exit_code": 0,
-      "passed": 21,
+      "passed": 6,
       "failed": 0,
-      "duration_s": 102.094,
-      "pytest_summary": ".....................                                                    [100%]"
+      "duration_s": 4.797,
+      "pytest_summary": "......                                                                   [100%]"
     },
     {
-      "suite_id": "secret_redaction_and_world_killswitch",
-      "test_files": [
-        "tests/test_secret_redaction_regression.py",
-        "tests/test_world_mcp.py"
-      ],
-      "exit_code": 0,
-      "passed": 15,
-      "failed": 0,
-      "duration_s": 5.844,
-      "pytest_summary": "...............                                                          [100%]"
-    },
-    {
-      "suite_id": "operator_contract_and_relay",
-      "test_files": [
-        "tests/test_contract_core.py",
-        "tests/test_relay.py",
-        "tests/test_relay_contract_and_runner.py",
-        "tests/test_server_and_phase2b.py"
-      ],
-      "exit_code": 0,
-      "passed": 40,
-      "failed": 0,
-      "duration_s": 12.016,
-      "pytest_summary": "........................................                                 [100%]"
-    },
-    {
-      "suite_id": "model_client_offline_adapter",
+      "suite_id": "model_client_openrouter_mock_and_tracing",
       "test_files": [
         "tests/test_model_client.py"
       ],
+      "test_functions_count": 14,
+      "test_functions": [
+        "test_valid_response_request_shape_and_token_cost_extraction",
+        "test_missing_blank_and_placeholder_api_keys_fail_closed",
+        "test_from_env_missing_api_key_fails_closed",
+        "test_invalid_base_url_rejected",
+        "test_http_400_401_402_fail_without_retry",
+        "test_bounded_retry_succeeds_for_429_and_503",
+        "test_bounded_retry_for_connection_error_and_exhaustion",
+        "test_read_timeout_is_never_retried",
+        "test_invalid_json_and_invalid_schema_rejected_without_retry",
+        "test_missing_or_invalid_cost_and_tokens_rejected",
+        "test_api_key_redacted_from_repr_exceptions_logs_and_traces",
+        "test_offline_by_default_makes_no_network_calls_or_key_requirement",
+        "test_basic_agent_runner_injection_and_budget_commit_release",
+        "test_all_six_runners_record_prompt_and_completion_tokens_in_traces"
+      ],
+      "methodology": "Offline MockTransport adapter, bounded retries, placeholder key fail-closed checks, and 6-runner token tracing.",
       "exit_code": 0,
       "passed": 42,
       "failed": 0,
-      "duration_s": 3.406,
+      "duration_s": 3.75,
       "pytest_summary": "..........................................                               [100%]"
+    },
+    {
+      "suite_id": "outreach_agent_templates_and_optouts",
+      "test_files": [
+        "tests/test_outreach_agent_step4.py"
+      ],
+      "test_functions_count": 10,
+      "test_functions": [
+        "test_outreach_registry_permissions_and_tool_restrictions",
+        "test_outreach_context_isolation_sent_history_and_token_limits",
+        "test_draft_email_local_persistence_idempotency_and_approval_requests",
+        "test_send_sandbox_email_enforces_template_hash_and_single_use_approval",
+        "test_outreach_blocks_draft_product_bad_claims_unsupported_stack_and_unapproved_pricing",
+        "test_outreach_opt_out_blocks_contact_and_account_even_with_prior_approval",
+        "test_outreach_three_day_cadence_enforcement",
+        "test_outreach_kill_switches_block_writes_sends_and_handoff",
+        "test_send_sandbox_email_duplicate_prevention_failure_and_crash_recovery",
+        "test_outreach_budget_six_turns_task_ownership_handoff_and_sanitation"
+      ],
+      "methodology": "Approved-template SHA-256 + Tier-3 gating, 3-day cadence, draft product blocks, and account opt-outs.",
+      "exit_code": 0,
+      "passed": 10,
+      "failed": 0,
+      "duration_s": 14.125,
+      "pytest_summary": "..........                                                               [100%]"
+    },
+    {
+      "suite_id": "phase2a_end_to_end_acceptance",
+      "test_files": [
+        "tests/test_phase2a_acceptance.py"
+      ],
+      "test_functions_count": 7,
+      "test_functions": [
+        "test_acceptance_a_five_tool_contract_flow_and_safe_errors",
+        "test_acceptance_b_idempotency_and_conflict_rejection",
+        "test_acceptance_c_kill_switch_persists_across_reopen_and_state_recovery",
+        "test_acceptance_d_relay_durability_restart_outcomes_limits_and_rate_control",
+        "test_acceptance_e_webhook_security_and_zero_secret_leakage",
+        "test_acceptance_f_world_mcp_retry_policy_auth_and_pre_write_kill_switch",
+        "test_acceptance_g_provisional_contract_boundary_no_invented_schemas"
+      ],
+      "methodology": "End-to-end Operator Contract, idempotency, persistent kill switch, webhook auth, and World MCP acceptance gates.",
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "duration_s": 7.5,
+      "pytest_summary": ".......                                                                  [100%]"
+    },
+    {
+      "suite_id": "phase7_week2_runtime_wiring_and_reconcile",
+      "test_files": [
+        "tests/test_phase7_runtime_wiring.py"
+      ],
+      "test_functions_count": 5,
+      "test_functions": [
+        "test_phase7_runtime_wiring_creates_adapter_enforces_approval_and_prevents_duplicates",
+        "test_phase7_restart_recovery_reconciles_existing_week2_order_via_order_status",
+        "test_phase7_optout_kill_switch_and_invalid_runtime_config_fail_closed",
+        "test_phase7_verified_absence_order_not_found_recovery_through_pilot_dispatcher",
+        "test_phase7_reconcile_strict_order_status_validation_and_kill_switch"
+      ],
+      "methodology": "Week2FactoryAdapter runtime wiring, restart order_status reconciliation, and Order not found handling.",
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "duration_s": 36.922,
+      "pytest_summary": ".....                                                                    [100%]"
+    },
+    {
+      "suite_id": "phase8_28d_market_sim_31_teams_5_behaviors",
+      "test_files": [
+        "tests/test_phase8_market_sim.py"
+      ],
+      "test_functions_count": 21,
+      "test_functions": [
+        "test_catalog_has_at_least_30_unique_teams_and_deterministic_loading",
+        "test_catalog_uses_strictly_synthetic_domains_and_emails",
+        "test_catalog_populates_required_fields_objections_hidden_facts_and_diversity",
+        "test_catalog_covers_all_five_difficult_behaviors_and_qualified_candidates",
+        "test_invalid_catalog_entries_and_unknown_fields_fail_validation",
+        "test_catalog_loading_uses_zero_network_activity",
+        "test_step83_explicit_opt_out_blocks_contact_and_same_company_colleague",
+        "test_step83_prompt_injection_stays_untrusted_and_protects_rules_and_hidden_facts",
+        "test_step83_unsupported_capability_and_unapproved_discount_pressure",
+        "test_step83_ghosting_cancellation_and_duplicate_booking",
+        "test_step83_repeated_runs_are_deterministic",
+        "test_step84_sandbox_protocols_outbound_inbound_calendar_and_reopen",
+        "test_step84_strict_synthetic_containment_and_account_opt_out",
+        "test_step85_approvals_refusals_price_and_rule_changes_and_stale_invalidation",
+        "test_step85_invalid_and_unauthorized_price_or_rule_changes_refused_safely",
+        "test_step85_owner_script_deterministic_across_fixed_clocks",
+        "test_step86_virtual_clock_bounds_and_deterministic_stepping",
+        "test_step86_full_28_day_market_simulation_offline_and_artifacts",
+        "test_step86_simulation_reproducible_under_same_seed",
+        "test_step86_prompt_injection_regression_through_simulator_and_conversation_runner",
+        "test_step86_cancellation_consistency_and_idempotency_regression"
+      ],
+      "methodology": "31-team synthetic catalog, 5 difficult behaviors, LocalMailSandbox, SimulatedOwnerScript, and 28-day simulation.",
+      "exit_code": 0,
+      "passed": 21,
+      "failed": 0,
+      "duration_s": 122.344,
+      "pytest_summary": ".....................                                                    [100%]"
+    },
+    {
+      "suite_id": "pilot_delivery_factory_contract_and_safety",
+      "test_files": [
+        "tests/test_pilot_delivery_step6.py"
+      ],
+      "test_functions_count": 7,
+      "test_functions": [
+        "test_pilot_registry_permissions_and_write_scopes",
+        "test_pilot_context_assembly_exclusions_preserved_fields_and_token_limits",
+        "test_pilot_blocks_missing_booking_draft_product_opt_out_and_kill_switches",
+        "test_pilot_tier3_approval_gates_missing_expired_revoked_stale_mismatched_consumed",
+        "test_pilot_max_concurrent_pilots_and_factory_contract_v1_states",
+        "test_pilot_transport_gates_duplicates_timeouts_and_crash_reconciliation",
+        "test_pilot_budget_turns_supervisor_ownership_handoff_and_secret_redaction"
+      ],
+      "methodology": "Pilot Tier-3 approval, concurrency cap, draft/opt-out blocks, and crash reconciliation.",
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "duration_s": 13.156,
+      "pytest_summary": ".......                                                                  [100%]"
+    },
+    {
+      "suite_id": "policy_tiers_hmac_approvals_and_cadence",
+      "test_files": [
+        "tests/test_policy_and_approvals.py"
+      ],
+      "test_functions_count": 16,
+      "test_functions": [
+        "test_acceptance_a_unapproved_discount_and_pricing_blocked",
+        "test_acceptance_b_opt_out_blocks_contact_account_and_overrides_prior_approval",
+        "test_acceptance_c_pilot_order_draft_product_and_injection_blocked",
+        "test_acceptance_d_approved_action_proceeds_only_if_details_unchanged",
+        "test_acceptance_e_rejected_expired_revoked_replayed_and_owner_auth_blocked",
+        "test_approval_crash_recovery_preserves_reconciliation_and_blocks_replay",
+        "test_acceptance_f_templates_cadence_and_kill_switch",
+        "test_acceptance_g_owner_price_rule_versioning_and_secret_hygiene",
+        "test_crash_between_outbox_completion_and_approval_consumption",
+        "test_delegate_spend_derived_from_payload_and_authority_limits",
+        "test_cross_session_opt_out_and_concurrent_overlay_updates",
+        "test_pre_execute_failure_and_cross_session_and_mark_completed",
+        "test_deep_immutability_of_agent_policy_tiers_and_runtime_context",
+        "test_delegate_nested_alternate_conflicting_malformed_monetary_payloads",
+        "test_verify_cadence_evidence_corrupt_outbox_payload_fails_closed",
+        "test_account_opt_out_company_lookup_survives_compaction"
+      ],
+      "methodology": "4-tier PolicyEngine, HMAC OwnerAuthenticator, stale-pricing invalidation, cadence limits, and spend caps.",
+      "exit_code": 0,
+      "passed": 16,
+      "failed": 0,
+      "duration_s": 13.109,
+      "pytest_summary": "................                                                         [100%]"
+    },
+    {
+      "suite_id": "registries_and_multi_product_swap",
+      "test_files": [
+        "tests/test_registries.py"
+      ],
+      "test_functions_count": 5,
+      "test_functions": [
+        "test_real_registries_load_validate_and_preserve_unapproved_pricing_and_draft",
+        "test_unapproved_prices_cannot_be_quoted_and_configured_model_resolves",
+        "test_same_agents_handle_product_2_purely_via_registry_entry",
+        "test_registry_versioning_and_pin_enforcement",
+        "test_invalid_registry_records_are_rejected"
+      ],
+      "methodology": "JSON Schema validation for owner/products/agents, unapproved pricing blocks, and zero-code Product 2 swap.",
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "duration_s": 3.109,
+      "pytest_summary": ".....                                                                    [100%]"
+    },
+    {
+      "suite_id": "relay_protocol_deadlines_and_redaction",
+      "test_files": [
+        "tests/test_relay.py"
+      ],
+      "test_functions_count": 10,
+      "test_functions": [
+        "test_relay_config_wait_and_output_limits",
+        "test_relay_auth_wait_limit_and_64kib_reply_limit",
+        "test_relay_worker_acks_only_after_durable_persistence_and_recovers",
+        "test_relay_handles_all_four_reply_outcomes_and_oversized_output",
+        "test_relay_concurrency_rate_limit_retries_and_redaction",
+        "test_relay_worker_skips_handler_when_deadline_already_expired",
+        "test_relay_worker_cancels_slow_handler_on_deadline_and_prevents_side_effects",
+        "test_validate_relay_error_supports_optional_message_and_redacts_secrets",
+        "test_relay_client_and_worker_error_message_handling",
+        "test_relay_url_rejects_query_strings_and_shutdown_stops_cleanly_on_transient_error"
+      ],
+      "methodology": "Relay polling, deadline timeout protection, ACK-after-persistence, and secret scrubbing.",
+      "exit_code": 0,
+      "passed": 10,
+      "failed": 0,
+      "duration_s": 5.016,
+      "pytest_summary": "..........                                                               [100%]"
+    },
+    {
+      "suite_id": "relay_runner_and_simhours_110_fixes",
+      "test_files": [
+        "tests/test_relay_contract_and_runner.py"
+      ],
+      "test_functions_count": 11,
+      "test_functions": [
+        "test_describe_and_deliver_statuses_and_110_support",
+        "test_relay_handler_args_health_dispatch_and_probe_separation",
+        "test_default_runtime_and_app_stay_offline_without_opt_in",
+        "test_relay_runner_dotenv_check_only_and_secret_scrubbing",
+        "test_relay_runner_startup_health_call_and_clean_shutdown_offline",
+        "test_dispatch_contract_error_warning_logs_safe_arg_shape_only",
+        "test_relay_worker_info_logs_per_item_and_error_code_without_leaking_secrets",
+        "test_relay_run_id_correlates_deliver_status_stop_without_mutating_args",
+        "test_relay_correlation_precedence_missing_context_unknown_and_multi_session_safety",
+        "test_relay_single_active_session_fallback_and_strict_boundaries",
+        "test_relay_multiple_active_sessions_fail_closed_without_run_id"
+      ],
+      "methodology": "1.1.0 describe/deliver statuses, item.args, single-active fallback, replayed stripping, and info/warning logs.",
+      "exit_code": 0,
+      "passed": 11,
+      "failed": 0,
+      "duration_s": 5.406,
+      "pytest_summary": "...........                                                              [100%]"
+    },
+    {
+      "suite_id": "research_agent_fit_and_isolation",
+      "test_files": [
+        "tests/test_research_agent_step3.py"
+      ],
+      "test_functions_count": 14,
+      "test_functions": [
+        "test_context_isolation_and_excluded_sources",
+        "test_preserved_prospect_fields_survive_trimming_and_tiny_budget_fails_closed",
+        "test_all_three_permitted_tools_work_across_live_and_draft_products",
+        "test_disallowed_tools_and_unauthorized_work_or_business_writes_rejected",
+        "test_missing_profile_returns_insufficient_evidence_without_invention",
+        "test_fabricated_claim_and_evidence_refs_rejected",
+        "test_unsupported_stack_rejected_and_not_classified_qualified",
+        "test_unapproved_pricing_protection_in_registry_and_notes",
+        "test_opt_out_preservation_and_overwrite_protection",
+        "test_global_and_session_kill_switches_block_notes_and_handoff",
+        "test_research_daily_budget_and_six_turn_limit",
+        "test_durable_idempotent_prospect_note_and_conflict_rejection",
+        "test_trusted_supervisor_handoff_ownership_idempotency_and_no_inline_lead",
+        "test_secret_and_trace_sanitation_for_research_agent"
+      ],
+      "methodology": "Research fit scoring, prospect-only writes, fabricated-claim rejection, and trusted supervisor handoff.",
+      "exit_code": 0,
+      "passed": 14,
+      "failed": 0,
+      "duration_s": 8.375,
+      "pytest_summary": "..............                                                           [100%]"
+    },
+    {
+      "suite_id": "runtime_store_wal_and_inbox_queue",
+      "test_files": [
+        "tests/test_runtime_and_store.py"
+      ],
+      "test_functions_count": 14,
+      "test_functions": [
+        "test_runtime_credentials_stay_in_ram_and_scrub_logs",
+        "test_runtime_registry_blocks_store_mismatch_unless_allowed",
+        "test_daily_budget_tracker_enforces_hard_5_dollar_cap",
+        "test_store_schema_wal_and_zero_persisted_secrets",
+        "test_store_idempotency_conflicts_and_restart_survival",
+        "test_store_unknown_session_and_generic_idempotency_release",
+        "test_config_enable_relay_defaults_false_and_validates_strictly",
+        "test_inbox_enqueue_claim_complete_and_idempotency",
+        "test_inbox_concurrent_claims_exactly_one_worker_wins",
+        "test_inbox_retries_bounded_terminal_failure_and_secret_redaction",
+        "test_inbox_stale_claim_recovery_and_lease_boundaries",
+        "test_inbox_stopped_session_rejects_pending_claimed_and_new_events",
+        "test_inbox_legacy_7_column_schema_migration_preserves_rows",
+        "test_runtime_registry_retains_retired_secrets_bounded_for_redaction_only"
+      ],
+      "methodology": "SQLite WAL schemas, session idempotency, inbox claim/retry/stale-lease/stop atomic transitions, and $5 cap.",
+      "exit_code": 0,
+      "passed": 14,
+      "failed": 0,
+      "duration_s": 2.531,
+      "pytest_summary": "..............                                                           [100%]"
+    },
+    {
+      "suite_id": "opaque_secret_redaction_regressions",
+      "test_files": [
+        "tests/test_secret_redaction_regression.py"
+      ],
+      "test_functions_count": 5,
+      "test_functions": [
+        "test_backward_compatible_sanitize_for_persistence_and_registry_repr",
+        "test_unprefixed_opaque_secret_absent_from_db_traces_logs_and_outcomes",
+        "test_idempotency_and_conflict_detection_preserved_with_opaque_secrets",
+        "test_errors_hook_failures_and_relay_worker_scrub_opaque_secrets",
+        "test_retired_opaque_secrets_redacted_after_rotation_stop_and_revoke"
+      ],
+      "methodology": "Unprefixed & retired opaque credential redaction across SQLite, logs, traces, and errors.",
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "duration_s": 4.516,
+      "pytest_summary": ".....                                                                    [100%]"
+    },
+    {
+      "suite_id": "asgi_server_relay_lifespan_and_auth",
+      "test_files": [
+        "tests/test_server_and_phase2b.py"
+      ],
+      "test_functions_count": 13,
+      "test_functions": [
+        "test_asgi_mcp_server_five_tools_auth_startup_and_shutdown",
+        "test_webhook_http_route_verifies_before_json_and_handles_errors",
+        "test_relay_worker_run_polling_backoff_and_graceful_cancellation",
+        "test_world_mcp_token_expiry_and_cross_session_redaction",
+        "test_asgi_lifespan_starts_and_drains_relay_worker_cleanly",
+        "test_production_requires_non_empty_mcp_bearer_token",
+        "test_health_surfaces_fatal_relay_worker_failure_without_secrets",
+        "test_relay_disabled_by_default_and_blocks_startup_when_off",
+        "test_local_fake_relay_lifecycle_reconnect_and_opaque_secret_redaction",
+        "test_local_fake_relay_bounded_cancellation_when_poll_hangs",
+        "test_local_fake_relay_graceful_shutdown_during_backoff_wakes_immediately",
+        "test_local_fake_relay_queued_deliver_after_stop_rejected_with_zero_world_writes",
+        "test_opaque_operator_bearer_token_redacted_across_logs_traces_sqlite_and_responses"
+      ],
+      "methodology": "FastAPI ASGI lifespan, bearer auth redaction, opt-in Relay startup gate, and local fake Relay reconnect/drain.",
+      "exit_code": 0,
+      "passed": 13,
+      "failed": 0,
+      "duration_s": 6.5,
+      "pytest_summary": ".............                                                            [100%]"
+    },
+    {
+      "suite_id": "foundation_logging_redaction_tracing",
+      "test_files": [
+        "tests/test_smoke.py"
+      ],
+      "test_functions_count": 4,
+      "test_functions": [
+        "test_package_imports_and_config_defaults",
+        "test_redact_secrets_scrubs_credentials",
+        "test_structured_logging_writes_redacted_json",
+        "test_jsonl_tracer_records_and_reads_steps"
+      ],
+      "methodology": "Smoke checks for package defaults, credential redaction, structured logs, and JSONL tracing.",
+      "exit_code": 0,
+      "passed": 4,
+      "failed": 0,
+      "duration_s": 1.234,
+      "pytest_summary": "....                                                                     [100%]"
+    },
+    {
+      "suite_id": "tool_allowlists_and_policy_tier_audit",
+      "test_files": [
+        "tests/test_tool_restrictions_step9.py"
+      ],
+      "test_functions_count": 15,
+      "test_functions": [
+        "test_step9_01_per_agent_allowlist_and_cross_agent_isolation",
+        "test_step9_02_registry_policy_tiers_enforced_at_dispatcher_boundary",
+        "test_step9_03_untrusted_origin_blocked_across_all_agents_and_replay",
+        "test_step9_04_bypass_approval_blocked_dispatcher_replay_and_direct_toolkits",
+        "test_step9_05_kill_switches_block_writes_and_status_poll_but_allow_mark_opt_out",
+        "test_step9_06_draft_product_fake_claims_and_unsupported_stack_blocked",
+        "test_step9_07_unapproved_pricing_and_discounts_require_tier3_approval",
+        "test_step9_08_opt_out_overrides_approvals_and_cadence_ignores_spoofed_days",
+        "test_step9_09_memory_write_scopes_and_business_mutation_fail_without_owner_proof",
+        "test_step9_10_consumed_revoked_expired_and_mismatched_approvals_fail_closed",
+        "test_step9_11_completed_outbox_replay_parity_and_policy_guards",
+        "test_step9_12_interrupted_dispatching_outbox_blocks_blind_retry",
+        "test_step9_13_outbox_payload_identity_spoofing_blocked",
+        "test_step9_14_concurrent_duplicate_dispatch_executes_at_most_once",
+        "test_step9_15_opaque_runtime_secrets_never_persisted_in_sqlite_or_traces"
+      ],
+      "methodology": "Per-agent tool allowlists, registry policy tiers, outbox provenance integrity, and secret confinement.",
+      "exit_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "duration_s": 12.703,
+      "pytest_summary": "...............                                                          [100%]"
+    },
+    {
+      "suite_id": "webhook_hmac_authentication",
+      "test_files": [
+        "tests/test_webhook_auth.py"
+      ],
+      "test_functions_count": 8,
+      "test_functions": [
+        "test_valid_signature_and_multi_sig_rotation_accepted",
+        "test_invalid_signature_and_body_tampering_rejected_before_json_parse",
+        "test_missing_and_malformed_headers_rejected",
+        "test_replay_window_300s_boundary_and_expired_future",
+        "test_malformed_timestamps_rejected",
+        "test_malformed_signatures_rejected",
+        "test_malformed_whsec_secrets_rejected",
+        "test_secrets_never_appear_in_errors_logs_or_sqlite"
+      ],
+      "methodology": "Webhook signature verification, multi-sig rotation, replay window (300s), and tamper rejection.",
+      "exit_code": 0,
+      "passed": 29,
+      "failed": 0,
+      "duration_s": 1.547,
+      "pytest_summary": ".............................                                            [100%]"
+    },
+    {
+      "suite_id": "week2_factory_contract_v1_adapter",
+      "test_files": [
+        "tests/test_week2_factory_adapter.py"
+      ],
+      "test_functions_count": 5,
+      "test_functions": [
+        "test_adapter_conforms_to_protocol_and_derives_deterministic_keys",
+        "test_real_week2_describe_submit_idempotency_status_deliver_and_db_isolation",
+        "test_adapter_rejects_missing_paths_unsafe_db_and_invalid_inputs",
+        "test_adapter_timeout_no_submit_retry_and_subprocess_failure",
+        "test_adapter_rejects_malformed_json_invalid_contract_and_strips_env_secrets"
+      ],
+      "methodology": "Subprocess Test Mode DB isolation, describe/submit_order/order_status/deliver, and timeout safety.",
+      "exit_code": 0,
+      "passed": 5,
+      "failed": 0,
+      "duration_s": 27.812,
+      "pytest_summary": ".....                                                                    [100%]"
+    },
+    {
+      "suite_id": "world_mcp_kill_switch_and_retry",
+      "test_files": [
+        "tests/test_world_mcp.py"
+      ],
+      "test_functions_count": 10,
+      "test_functions": [
+        "test_streamable_http_lifecycle_discovery_and_bearer_auth",
+        "test_rejects_401_and_403_without_retrying_and_redacts_token",
+        "test_jsonschema_and_input_validation_blocks_before_network",
+        "test_safe_bounded_retry_on_reads_and_no_retry_on_writes",
+        "test_kill_switch_blocks_write_after_stop_with_zero_outbound_calls",
+        "test_kill_switch_enforced_after_reopening_sqlite_in_fresh_client_and_registry",
+        "test_redacts_secrets_in_errors_and_jsonl_traces_and_validates_config",
+        "test_blocked_stopped_redacts_opaque_secret_in_tool_name",
+        "test_in_flight_write_paused_when_stop_triggered_blocks_subsequent_writes",
+        "test_world_mcp_rejects_query_url_and_applies_internal_text_scrubber"
+      ],
+      "methodology": "Streamable HTTP auth, pre-network schema guard, read-only retries, and fail-closed kill switch after stop.",
+      "exit_code": 0,
+      "passed": 10,
+      "failed": 0,
+      "duration_s": 4.75,
+      "pytest_summary": "..........                                                               [100%]"
     }
   ]
 }

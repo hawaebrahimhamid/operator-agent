@@ -1,0 +1,284 @@
+{
+  "compaction_evidence": {
+    "memory_compactions_table_rows": [
+      {
+        "compacted_entry_ids_json": "[\"pm-8de55294fd7b49b5\", \"pm-3cad2e3b7c9c42a2\"]",
+        "compaction_id": "cmp-07dd6717fdc1450c",
+        "entity_key": "pros-sample-optout",
+        "preserved_entry_ids_json": "[\"pm-c90b1d6c457f4f3e\"]",
+        "scope": "prospect",
+        "session_id": "sess-lifecycle-sample",
+        "source": "compactor",
+        "summary_entry_id": "cmp_sum-62df58ef1c19402f",
+        "ts_utc": "2026-12-26T15:14:57.381042Z"
+      },
+      {
+        "compacted_entry_ids_json": "[\"wm-c4a30eeb4b344fca\"]",
+        "compaction_id": "cmp-46cb5dcaefb249ef",
+        "entity_key": "acct:co-sample-ops",
+        "preserved_entry_ids_json": "[\"wm-6953700b1ec14c67\"]",
+        "scope": "work",
+        "session_id": "sess-lifecycle-sample",
+        "source": "compactor",
+        "summary_entry_id": "cmp_sum-fbc6caf568b94876",
+        "ts_utc": "2026-12-26T15:14:57.423630Z"
+      }
+    ],
+    "prospect_compaction_result": {
+      "compacted_entry_ids": [
+        "pm-8de55294fd7b49b5",
+        "pm-3cad2e3b7c9c42a2"
+      ],
+      "compaction_id": "cmp-07dd6717fdc1450c",
+      "preserved_entry_ids": [
+        "pm-c90b1d6c457f4f3e"
+      ],
+      "summary_entry_id": "cmp_sum-62df58ef1c19402f"
+    },
+    "surviving_work_entries": [
+      {
+        "durable": true,
+        "entry_id": "wm-6953700b1ec14c67",
+        "forget_reason": null,
+        "forgotten_at": null,
+        "kind": "booking",
+        "product_id": "verified-delivery-harness",
+        "prospect_id": "pros-sample-1",
+        "session_id": "sess-lifecycle-sample",
+        "source": "conversation-agent",
+        "status": "active",
+        "superseded_by": null,
+        "ts_utc": "2026-12-26T15:14:57.395227Z",
+        "value": {
+          "booking_id": "bk-sample-1",
+          "status": "confirmed_booked"
+        },
+        "version": 1,
+        "work_key": "acct:co-sample-ops"
+      },
+      {
+        "durable": false,
+        "entry_id": "cmp_sum-fbc6caf568b94876",
+        "forget_reason": null,
+        "forgotten_at": null,
+        "kind": "compacted_summary",
+        "product_id": null,
+        "prospect_id": null,
+        "session_id": "sess-lifecycle-sample",
+        "source": "compactor",
+        "status": "active",
+        "superseded_by": null,
+        "ts_utc": "2026-12-26T15:14:57.423630Z",
+        "value": {
+          "compacted_count": 1,
+          "compacted_summary": "1 transient work note compacted; confirmed booking retained.",
+          "preserved_entry_ids": [
+            "wm-6953700b1ec14c67"
+          ]
+        },
+        "version": 1,
+        "work_key": "acct:co-sample-ops"
+      }
+    ],
+    "work_compaction_result": {
+      "compacted_entry_ids": [
+        "wm-c4a30eeb4b344fca"
+      ],
+      "compaction_id": "cmp-46cb5dcaefb249ef",
+      "preserved_entry_ids": [
+        "wm-6953700b1ec14c67"
+      ],
+      "summary_entry_id": "cmp_sum-fbc6caf568b94876"
+    }
+  },
+  "crash_recovery_and_outbox_reconciliation": {
+    "blind_retry_blocked_with_OutboxReconciliationError": true,
+    "blind_retry_error": "Outbox 'out-e58e12a1dae241b8' has status 'needs_reconciliation'; reconcile explicitly before retry.",
+    "completed_task_status": "completed",
+    "idempotent_replay_skipped_duplicate": true,
+    "reconciled_outbox_row": {
+      "action_type": "send_sandbox_email",
+      "attempt_count": 1,
+      "completed_at": "2026-12-26T15:14:57.517160Z",
+      "created_at": "2026-12-26T15:14:57.439833Z",
+      "dispatched_at": "2026-12-26T15:14:57.473217Z",
+      "idempotency_key": "idem-sample-outbox-1",
+      "last_error": null,
+      "outbox_id": "out-e58e12a1dae241b8",
+      "payload": {
+        "company_id": "co-sample-ops",
+        "product_id": "verified-delivery-harness",
+        "prospect_id": "pros-sample-1"
+      },
+      "result": {
+        "message_id": "sbx-recovered-1",
+        "reconciled_after_check": true
+      },
+      "session_id": "sess-lifecycle-sample",
+      "status": "completed",
+      "task_id": "task-sample-outbox-1",
+      "updated_at": "2026-12-26T15:14:57.517160Z"
+    },
+    "recover_after_restart_summary": {
+      "incomplete_tasks": [
+        {
+          "attempt_count": 0,
+          "completed_at": null,
+          "completed_steps": [
+            "stage"
+          ],
+          "created_at": "2026-12-26T15:14:57.439833Z",
+          "current_step": "stage",
+          "last_error": null,
+          "session_id": "sess-lifecycle-sample",
+          "state": {},
+          "status": "in_progress",
+          "target_key": "outreach:co-sample-ops:pros-sample-1",
+          "task_id": "task-sample-outbox-1",
+          "task_type": "send_sandbox_email",
+          "updated_at": "2026-12-26T15:14:57.439833Z"
+        }
+      ],
+      "needs_reconciliation_actions": [
+        {
+          "action_type": "send_sandbox_email",
+          "attempt_count": 1,
+          "completed_at": null,
+          "created_at": "2026-12-26T15:14:57.439833Z",
+          "dispatched_at": "2026-12-26T15:14:57.473217Z",
+          "idempotency_key": "idem-sample-outbox-1",
+          "last_error": "interrupted mid-dispatch before completion",
+          "outbox_id": "out-e58e12a1dae241b8",
+          "payload": {
+            "company_id": "co-sample-ops",
+            "product_id": "verified-delivery-harness",
+            "prospect_id": "pros-sample-1"
+          },
+          "result": null,
+          "session_id": "sess-lifecycle-sample",
+          "status": "needs_reconciliation",
+          "task_id": "task-sample-outbox-1",
+          "updated_at": "2026-12-26T15:14:57.499948Z"
+        }
+      ],
+      "newly_flagged_reconciliation": [
+        "out-e58e12a1dae241b8"
+      ],
+      "pending_outbox_actions": [],
+      "session_id": "sess-lifecycle-sample"
+    },
+    "state_after_mid_dispatch_crash": "dispatching"
+  },
+  "forgetting_and_optout_protection": {
+    "forgotten_entry": {
+      "company_id": "co-sample-ops",
+      "durable": false,
+      "entry_id": "pm-0a626ec6d815404f",
+      "fact_key": "temp_note",
+      "forget_reason": "prospect_corrected_detail",
+      "forgotten_at": "2026-12-26T15:14:57.320780Z",
+      "is_opt_out": false,
+      "prospect_id": "pros-sample-1",
+      "session_id": "sess-lifecycle-sample",
+      "source": "conversation-agent",
+      "status": "forgotten",
+      "superseded_by": null,
+      "ts_utc": "2026-12-26T10:06:00Z",
+      "value": {
+        "note": "Remove on prospect correction"
+      },
+      "version": 1
+    },
+    "optout_entry": {
+      "company_id": "co-sample-optout",
+      "durable": true,
+      "entry_id": "pm-c90b1d6c457f4f3e",
+      "fact_key": "opt_out",
+      "forget_reason": null,
+      "forgotten_at": null,
+      "is_opt_out": true,
+      "prospect_id": "pros-sample-optout",
+      "session_id": "sess-lifecycle-sample",
+      "source": "conversation-agent",
+      "status": "active",
+      "superseded_by": null,
+      "ts_utc": "2026-12-26T10:07:00Z",
+      "value": {
+        "channel": null,
+        "company_id": "co-sample-optout",
+        "opted_out": true,
+        "prospect_id": "pros-sample-optout",
+        "reason": "Leave us alone permanently",
+        "recipient_handle": null,
+        "scope": "contact"
+      },
+      "version": 1
+    },
+    "optout_forget_blocked_with_ProtectedMemoryError": true,
+    "optout_forget_error_message": "Opt-out suppression record 'pm-c90b1d6c457f4f3e' cannot be forgotten.",
+    "optout_remains_enforced": true
+  },
+  "kind": "offline_synthetic_persistence_lifecycle_evidence",
+  "note": "Generated in isolated scratch SQLite DB using production OperatorMemoryStore & OutboxDispatcher.",
+  "replacement_versioning": {
+    "entries": [
+      {
+        "company_id": "co-sample-ops",
+        "durable": false,
+        "entry_id": "pm-3b359d6c65864630",
+        "fact_key": "stated_need",
+        "forget_reason": null,
+        "forgotten_at": null,
+        "is_opt_out": false,
+        "prospect_id": "pros-sample-1",
+        "session_id": "sess-lifecycle-sample",
+        "source": "research-agent",
+        "status": "superseded",
+        "superseded_by": "pm-455795e0ebef4517",
+        "ts_utc": "2026-12-26T10:00:00Z",
+        "value": {
+          "need": "Evaluating 10 Python tickets"
+        },
+        "version": 1
+      },
+      {
+        "company_id": "co-sample-ops",
+        "durable": false,
+        "entry_id": "pm-455795e0ebef4517",
+        "fact_key": "stated_need",
+        "forget_reason": null,
+        "forgotten_at": null,
+        "is_opt_out": false,
+        "prospect_id": "pros-sample-1",
+        "session_id": "sess-lifecycle-sample",
+        "source": "conversation-agent",
+        "status": "active",
+        "superseded_by": null,
+        "ts_utc": "2026-12-26T10:05:00Z",
+        "value": {
+          "need": "Confirmed 25 Python/FastAPI tickets per month"
+        },
+        "version": 2
+      },
+      {
+        "company_id": "co-sample-ops",
+        "durable": false,
+        "entry_id": "pm-0a626ec6d815404f",
+        "fact_key": "temp_note",
+        "forget_reason": "prospect_corrected_detail",
+        "forgotten_at": "2026-12-26T15:14:57.320780Z",
+        "is_opt_out": false,
+        "prospect_id": "pros-sample-1",
+        "session_id": "sess-lifecycle-sample",
+        "source": "conversation-agent",
+        "status": "forgotten",
+        "superseded_by": null,
+        "ts_utc": "2026-12-26T10:06:00Z",
+        "value": {
+          "note": "Remove on prospect correction"
+        },
+        "version": 1
+      }
+    ]
+  }
+}
